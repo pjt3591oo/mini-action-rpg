@@ -1,0 +1,12 @@
+# 깃허브는 100MB가 넘는 파일을 받지 않는다. 원본 영상은 올리지 않고 가벼운판만 올린다
+홍보영상/
+
+# 개인 설정
+.claude/settings.local.json
+
+# 운영체제와 편집기가 만드는 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.log

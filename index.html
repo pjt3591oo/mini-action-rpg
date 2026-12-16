@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>등지기 — 꺼진 세계의 마지막 불</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23141832'/%3E%3Crect x='5' y='4' width='6' height='9' fill='%23ffb84d'/%3E%3Crect x='4' y='2' width='8' height='2' fill='%23c9a24a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=20">
+</head>
+<body>
+<canvas id="game" aria-label="등지기 게임 화면"></canvas>
+<div id="hurt"></div>
+<div id="hudl" class="hud">
+  <canvas id="lantern" width="28" height="40"></canvas>
+  <div class="bars">
+    <div class="row"><span>레벨 <b id="lv">1</b></span><span>기름 <b id="oilt">100</b></span></div>
+    <div class="bar"><i id="hpl"></i><i id="hpf"></i><span id="hpt"></span></div>
+    <div class="xp"><i id="xpf"></i></div>
+    <div class="row coin"><span title="금화"><i id="igold"></i><b id="gold">0</b></span><span title="별조각"><i id="ishard"></i><b id="shard">0</b></span></div>
+  </div>
+</div>
+<div id="hudr" class="hud"><canvas id="mini" width="132" height="96"></canvas><div id="goal"></div></div>
+<div id="hudb" class="hud">
+  <div id="flames"></div>
+  <div class="item"><i id="ipot"></i><b id="pot">0</b><kbd>R</kbd></div>
+  <div class="item"><i id="iflask"></i><b id="flask">0</b><kbd>T</kbd></div>
+</div>
+<div id="boss" class="hud"><b id="bossn"></b><div><i id="bossf"></i></div></div>
+<div id="prompt" class="hud"><kbd>E</kbd><span id="ptxt"></span></div>
+<div id="banner"></div>
+<div id="tip"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="ui"></div>
+<script>
+// 파일을 하나라도 받지 못하면 조용히 깨지지 않고 알린다. 두 번까지는 스스로 다시 연다
+addEventListener('error', function (e) {
+  var t = e.target; if (!t || !/^(SCRIPT|LINK)$/.test(t.tagName) || window.__miss) return; window.__miss = 1;
+  var n = 0; try { n = +sessionStorage.getItem('deungjigi.retry') || 0; sessionStorage.setItem('deungjigi.retry', n + 1); } catch (x) { n = 9; }
+  if (n < 2) { setTimeout(function () { location.reload(); }, 600); return; }
+  var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-content:center;gap:14px;text-align:center;background:#0d1024;color:#f2e8d8;font:16px/1.7 sans-serif';
+  d.innerHTML = '<p>게임 파일을 다 받지 못했습니다.</p><button style="font:inherit;padding:8px 18px">다시 연다</button>'; d.querySelector('button').onclick = function () { try { sessionStorage.removeItem('deungjigi.retry'); } catch (x) {} location.reload(); }; document.body.appendChild(d);
+}, true);
+</script>
+<script src="js/core.js?v=20"></script>
+<script src="js/maps.js?v=20"></script>
+<script src="js/data.js?v=20"></script>
+<script src="js/story.js?v=20"></script>
+<script src="js/art.js?v=20"></script>
+<script src="js/art2.js?v=20"></script>
+<script src="js/icons.js?v=20"></script>
+<script src="js/loot.js?v=20"></script>
+<script src="js/music.js?v=20"></script>
+<script src="js/audio.js?v=20"></script>
+<script src="js/world.js?v=20"></script>
+<script src="js/game.js?v=20"></script>
+<script src="js/enemies.js?v=20"></script>
+<script src="js/vigil.js?v=20"></script>
+<script src="js/delve.js?v=20"></script>
+<script src="js/bosses.js?v=20"></script>
+<script src="js/render.js?v=20"></script>
+<script src="js/tech.js?v=20"></script>
+<script src="js/trait.js?v=20"></script>
+<script src="js/year.js?v=20"></script>
+<script src="js/events.js?v=20"></script>
+<script src="js/book.js?v=20"></script>
+<script src="js/guide.js?v=20"></script>
+<script src="js/ui.js?v=20"></script>
+<script src="js/pad.js?v=20"></script>
+<script src="js/main.js?v=20"></script>
+</body>
+</html>
