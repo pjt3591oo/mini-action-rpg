@@ -72,6 +72,17 @@ function buildIcons() {
   put('p_quick', p => p.line(3, 15, 10, 4, LITE, 2).line(7, 16, 14, 5, STEEL, 2).line(11, 17, 18, 6, STEEL2, 2));
   put('p_luck', p => { for (const [x, y] of [[7, 7], [13, 7], [7, 13], [13, 13]]) p.ball(x, y, 3.4, 3.4, ['#2f7a4a', '#5fb85a', '#b0f08a']); p.line(10, 10, 12, 18, '#2f7a4a', 2); });
   put('p_thrift', p => { drop(p, 10, 9, 4, FIRE); p.poly([[2, 13], [18, 13], [14, 18], [6, 18]], '#b88464').r(2, 13, 16, 1, '#e8c8a0'); });
+  // 직업 기술
+  const SH = (p, a, b, c) => p.poly([[3, 3], [17, 3], [17, 10], [10, 18], [3, 10]], a).poly([[10, 3], [17, 3], [17, 10], [10, 18]], b).poly([[6, 6], [14, 6], [14, 10], [10, 14], [6, 10]], c), STEP = (p, a, b) => p.line(2, 13, 8, 9, a, 2).line(3, 16, 10, 12, a, 2).line(8, 15, 17, 4, b, 3).line(9, 14, 17, 4, '#ffffff').line(7, 11, 12, 16, GOLD2, 2);
+  put('j_watch', p => { SH(p, '#7f92ac', '#5f7590', '#41536c'); drop(p, 10, 10, 2.6, FIRE); });
+  put('j_wall', p => { SH(p, '#f2f5ff', '#b9c0d8', '#4a6aa0'); p.r(9, 6, 2, 7, GOLD).r(7, 8, 6, 2, GOLD); });
+  put('j_torch', p => { SH(p, '#c85a50', '#8a3440', '#5e2234'); drop(p, 10, 9, 4, FIRE); });
+  put('j_runner', p => STEP(p, '#93c07e', STEEL));
+  put('j_shadow', p => { STEP(p, '#4f7484', '#5ab8a8'); p.ball(15, 14, 2.6, 2.6, ['#e0525e'], 1).p(15, 14, '#ffffff'); });
+  put('j_dancer', p => { for (let i = 0; i <= 20; i++) { const a = i / 20 * 4.6; p.r(10 + Math.cos(a) * 7, 10 + Math.sin(a) * 6, 2, 2, i > 14 ? '#ffffff' : '#e0508a'); } p.line(6, 13, 14, 5, STEEL, 2).line(6, 5, 14, 13, STEEL2, 2); });
+  put('j_stoker', p => { drop(p, 7, 12, 4, FIRE); drop(p, 14, 12, 3.4, FIRE); });
+  put('j_star', p => { drop(p, 5, 14, 2.8, FIRE); drop(p, 10, 9, 3.6, FIRE); drop(p, 15, 14, 2.8, FIRE); p.p(3, 4, PALE).p(17, 5, PALE); });
+  put('j_soul', p => { const S2 = ['#2f7a88', '#5ac0b8', '#a8ffe8', '#f4fffb']; drop(p, 6, 13, 3, S2); drop(p, 14, 13, 3, S2); drop(p, 10, 7, 3, S2); });
   put('p_guard', p => p.poly([[3, 3], [17, 3], [17, 10], [10, 18], [3, 10]], '#5a78b0').poly([[10, 3], [17, 3], [17, 10], [10, 18]], '#3c5688').r(9, 6, 2, 7, '#fff').r(7, 8, 6, 2, '#fff'));
 }
 const ic = (k, cls = '') => `<img class="ic ${cls}" src="${ICON[k]}" alt="">`;

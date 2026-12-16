@@ -86,6 +86,18 @@ function person(pal, extra) {
 const ART = { eyes: {} };
 function buildArt() {
   ART.hero = person({ c: '#4d6fa8', C: '#34497c', l: '#7fa4d4', r: '#e0603f' });
+  // 직업마다 다른 옷
+  ART.heroes = {
+    watch: person({ c: '#5f7590', C: '#41536c', l: '#94aac4', r: '#d8a04a' }, (p, d, y) => { p.r(3, y + 8, 2, 2, '#c8d2e2').r(11, y + 8, 2, 2, '#98a6bc'); }),
+    runner: person({ c: '#5f8f5a', C: '#416a44', l: '#93c07e', r: '#f0d060' }, (p, d, y) => { if (d === 'side') p.r(1, y + 8, 4, 1, '#f0d060').r(0, y + 9, 3, 1, '#c8a840'); else p.r(d === 'up' ? 7 : 4, y + 8, 2, 4, '#f0d060'); }),
+    stoker: person({ c: '#a8503c', C: '#7a3630', l: '#d88058', r: '#4a3040' }, (p, d, y) => { if (d !== 'up') p.r(d === 'side' ? 7 : 6, y + 10, 4, 4, '#5a3a34').r(d === 'side' ? 7 : 6, y + 10, 4, 1, '#ffb04a'); }),
+    wall: person({ c: '#cfd6e2', C: '#97a2b8', l: '#ffffff', r: '#4a6aa0' }, (p, d, y) => { p.r(3, y + 8, 2, 3, '#e8b84a').r(11, y + 8, 2, 3, '#b8862a'); if (d !== 'up') p.r(d === 'side' ? 8 : 7, y + 9, 2, 5, '#4a6aa0'); }),
+    torch: person({ c: '#8a3440', C: '#5e2234', l: '#c85a50', r: '#ffb04a' }, (p, d, y) => { p.r(6, y - 1, 1, 1, '#ff8a3a').r(8, y - 2, 1, 2, '#ffc85a').r(10, y - 1, 1, 1, '#ff8a3a').r(3, y + 8, 2, 2, '#e8b84a').r(11, y + 8, 2, 2, '#a8702a'); }),
+    shadow: person({ c: '#2f4a58', C: '#1f3240', l: '#4f7484', r: '#8ff0dc' }, (p, d, y) => { if (d === 'down') p.r(5, y + 6, 6, 1, '#1f3240'); if (d === 'side') p.r(7, y + 6, 4, 1, '#1f3240').r(1, y + 8, 4, 1, '#8ff0dc').r(0, y + 9, 2, 1, '#5ab8a8'); }),
+    dancer: person({ c: '#e8c8d8', C: '#b88aa8', l: '#ffffff', r: '#e0508a' }, (p, d, y) => { p.r(4, y + 12, 8, 1, '#e0508a'); if (d === 'side') p.r(1, y + 11, 3, 1, '#e0508a').r(0, y + 12, 2, 1, '#a83a68'); else p.r(11, y + 12, 2, 2, '#e0508a'); }),
+    star: person({ c: '#333c80', C: '#222858', l: '#5a68b8', r: '#ffd86a' }, (p, d, y) => { p.p(5, y + 11, '#ffe9a0').p(9, y + 12, '#ffe9a0').p(8, y + 9, '#fff6d8').r(7, y - 2, 2, 2, '#ffd86a'); }),
+    soul: person({ c: '#4a8a8c', C: '#2f6068', l: '#8fd0c4', r: '#e8fff8' }, (p, d, y) => { p.p(5, y + 10, '#c8fff0').p(10, y + 12, '#c8fff0').r(5, y + 13, 6, 1, '#8ff0dc'); }),
+  };
   ART.shade = person({ c: '#2b2244', C: '#1b1530', l: '#4a3a70', r: '#7a2f5c', s: '#120e20', S: '#120e20', e: '#ff5a6a', b: '#1b1530' });
   ART.master = person({ c: '#d8cfe0', C: '#9a8db4', l: '#ffffff', r: '#8a3f5a', s: '#e0b898', S: '#b98a74', e: '#2a1d3a', b: '#4d4066' }, (p, d, y) => {
     if (d === 'down') p.r(6, y + 6, 4, 3, '#eee9f2').p(7, y + 9, '#eee9f2').p(8, y + 9, '#cfc6da');

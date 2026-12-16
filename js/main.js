@@ -3,7 +3,7 @@
 function step(dt) {
   UI.tick(dt);
   if (G.mode === 'play') {
-    if (hit('map')) UI.openMenu('map'); else if (hit('menu')) UI.openMenu();
+    if (hit('map')) UI.openMenu('map'); else if (hit('status')) UI.openMenu('char'); else if (hit('menu')) UI.openMenu();
     else if (G.stop > 0) G.stop -= dt; else update(dt);
   } else {
     G.t += dt; if (G.mode !== 'title') updFx(dt);

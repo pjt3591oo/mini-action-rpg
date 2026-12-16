@@ -3,16 +3,16 @@
 
 // ── 게임패드 ──
 // 놀 때는 버튼 하나가 BIND의 'Pad번호'가 되고, 창이 열려 있을 때는 같은 뜻의 키를 누른 것으로 친다
-const PAD_PLAY = { attack: ['Pad2', 'Pad7'], dash: ['Pad0'], skill: ['Pad1'], use: ['Pad3'], swap: ['Pad4'], potion: ['Pad5'], flask: ['Pad6'], map: ['Pad8'], menu: ['Pad9'], up: ['PadU'], down: ['PadD'], left: ['PadL'], right: ['PadR'] };
+const PAD_PLAY = { attack: ['Pad2', 'Pad7'], dash: ['Pad0'], skill: ['Pad1'], use: ['Pad3'], swap: ['Pad4'], potion: ['Pad5'], flask: ['Pad11'], job: ['Pad6'], map: ['Pad8'], menu: ['Pad9'], up: ['PadU'], down: ['PadD'], left: ['PadL'], right: ['PadR'] };
 const PAD_UI = { Pad0: 'Enter', Pad3: 'Enter', Pad1: 'Escape', Pad2: 'KeyX', Pad4: 'KeyQ', Pad5: 'KeyQ', Pad9: 'Escape', Pad8: 'Escape', PadU: 'ArrowUp', PadD: 'ArrowDown', PadL: 'ArrowLeft', PadR: 'ArrowRight' };
-const PAD_NAME = { E: 'Y', J: 'X', K: 'A', Space: 'A', L: 'B', Q: 'LB', R: 'RB', T: 'LT', I: 'Start', M: 'Back', W: '↑', A: '←', S: '↓', D: '→' };
+const PAD_NAME = { E: 'Y', J: 'X', K: 'A', Space: 'A', L: 'B', Q: 'LB', R: 'RB', T: 'R3', F: 'LT', I: 'Start', M: 'Back', W: '↑', A: '←', S: '↓', D: '→' };
 for (const k in PAD_PLAY) BIND[k].push(...PAD_PLAY[k]);
 const PAD = {
   on: false, was: {}, rep: {},
   read() {
     let l = []; try { l = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { return null; }
     const g0 = l.find(p => p && p.connected && p.buttons.length >= 10); if (!g0) return null;
-    const n = {}, b = i => g0.buttons[i] && (g0.buttons[i].pressed || g0.buttons[i].value > .4), [x, y] = g0.axes; for (let i = 0; i < 10; i++) if (b(i)) n['Pad' + i] = 1;
+    const n = {}, b = i => g0.buttons[i] && (g0.buttons[i].pressed || g0.buttons[i].value > .4), [x, y] = g0.axes; for (let i = 0; i < 12; i++) if (b(i)) n['Pad' + i] = 1;
     if (b(12) || y < -.45) n.PadU = 1; if (b(13) || y > .45) n.PadD = 1; if (b(14) || x < -.45) n.PadL = 1; if (b(15) || x > .45) n.PadR = 1; return n;
   },
   tick(dt) {
@@ -49,7 +49,7 @@ function checkSave(d) {
   if (!s.bag.some(i => i.kind === 'w')) return null; if (!s.bag.some(i => i.id === s.weapon && i.kind === 'w')) s.weapon = s.bag.find(i => i.kind === 'w').id;
   s.eq = s.eq.filter(id => s.bag.some(i => i.id === id && i.kind === 'c')).slice(0, 2); s.flames = s.flames.filter(f => FLAMES[f]); if (!s.flames.length) s.flames = ['ember']; if (!s.flames[s.flame]) s.flame = 0;
   if (!s.at || !MAPS[s.at.zone] || s.at.zone === 'cave' || s.at.zone === 'deep') s.at = { zone: 'hub', lamp: null }; if (s.boon && !BOONS[s.boon.k]) s.boon = null; if (s.year && !NIGHTS[s.night]) s.night = 'thick'; if (s.shop && !Array.isArray(s.shop.list)) s.shop = null;
-  if (!s.book || typeof s.book !== 'object') s.book = {}; return s;
+  if (s.job && !JOBS[s.job]) s.job = null; if (!s.book || typeof s.book !== 'object') s.book = {}; return s;
 }
 const SAFE = {
   read(k) { try { return checkSave(JSON.parse(localStorage.getItem(k))); } catch (e) { return null; } },
@@ -58,7 +58,7 @@ const SAFE = {
   mirror() { const v = localStorage.getItem(SAVE_KEY); if (v && this.read(SAVE_KEY)) this.put(SAVE_KEY + '.bak', v); },
   // 새로 시작할 때 지난 기록을 옮겨 둔다
   shelve() { const v = localStorage.getItem(SAVE_KEY); if (v) this.put(SAVE_KEY + '.prev', v); },
-  line: d => `${ZONES[d.at.zone].name} · 레벨 ${d.lvl}${d.year ? ` · ${yearName(d.year)}` : ''} · 불씨 ${REGIONS.filter(r => d.bosses[r + '2']).length}/9 · 등 ${Object.keys(d.lamps).length}/72`,
+  line: d => `${ZONES[d.at.zone].name} · ${d.job ? jobName(d.job) + ' ' : ''}레벨 ${d.lvl}${d.year ? ` · ${yearName(d.year)}` : ''} · 불씨 ${REGIONS.filter(r => d.bosses[r + '2']).length}/9 · 등 ${Object.keys(d.lamps).length}/72`,
   out() {
     if (G.mode !== 'title' && S.flags.met) GAME.save(); const v = localStorage.getItem(SAVE_KEY); if (!v) { UI.toast('내보낼 기록이 없다'); return; }
     const a = document.createElement('a'), u = URL.createObjectURL(new Blob([v], { type: 'application/json' })), d = JSON.parse(v); a.href = u; a.download = `등지기-레벨${d.lvl}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); UI.toast('기록을 파일로 내보냈다');

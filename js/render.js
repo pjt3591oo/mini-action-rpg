@@ -20,7 +20,7 @@ function flame(x, y, s, c1 = '#ff8a3a', c2 = '#ffd27a', c3 = '#fff6d8', seed = 0
   for (let i = 0; i < h; i++) { const u = i / h, w = Math.max(1, R(s * (1 - u) * (1 + .25 * Math.sin(t + i)))), o = R(Math.sin(t * .8 + i * .7) * u * 1.5); g.fillStyle = c1; g.fillRect(x - (w >> 1) + o, y - i, w, 1); if (w > 2 && u < .7) { g.fillStyle = c2; g.fillRect(x - (w >> 2) + o, y - i, Math.max(1, w >> 1), 1); } if (u < .35 && w > 3) { g.fillStyle = c3; g.fillRect(x + o, y - i, Math.max(1, w >> 2), 1); } }
 }
 function ringPx(x, y, r, c, sq = .8, step = 1) { if (r <= 0) return; g.fillStyle = c; const n = Math.ceil(r * TAU / step); for (let i = 0; i < n; i++) { const a = i / n * TAU; g.fillRect(R(x + Math.cos(a) * r), R(y + Math.sin(a) * r * sq), 1, 1); } }
-function heroSet(who) { return who === 'shade' ? ART.shade : who === 'master' ? ART.master : ART.hero; }
+function heroSet(who) { return who === 'shade' ? ART.shade : who === 'master' ? ART.master : ART.heroes[S.job] || ART.hero; }
 const onScr = (x, y, m = 60) => x > -m && y > -m && x < G.W + m && y < G.H + m;
 
 function drawEnemy(e, ox, oy) {
@@ -100,9 +100,9 @@ function render() {
 
 function drawPlayer(p, x, y) {
   if (p.inv > 0 && p.dashT <= 0 && p.hurtT <= 0 && (G.t * 18 | 0) & 1 && G.mode === 'play' && p.lampT <= 0) { shadow(x, y, 5); return; }
-  shadow(x, y, 5); const i = ART.hero[p.dir][p.walk ? (p.walk * 8 | 0) & 3 : 0], fl = p.flip && p.dir === 'side', behind = p.dir === 'up';
+  shadow(x, y, 5); const i = heroSet()[p.dir][p.walk ? (p.walk * 8 | 0) & 3 : 0], fl = p.flip && p.dir === 'side', behind = p.dir === 'up';
   const weap = () => { if (p.atkT > 0 && p.swing) { const s = p.swing, u = 1 - clamp(p.atkT / .2, 0, 1), a = s.a + s.side * (u - .5) * s.arc, r = p.st.w.range * .72, c = p.st.w.col; for (let q = 5; q < r; q++) { g.fillStyle = q > r * .55 ? c : '#6a4c50'; g.fillRect(R(x + Math.cos(a) * q), R(y - 7 + Math.sin(a) * q * .9), 2, q > r * .75 && p.st.w.base === 'hammer' ? 5 : 2); } } };
-  if (behind) weap(); spr(p.hurtT > .12 ? tint(i, '#ffffff') : i, x - 8, y - 20, fl); if (!behind) weap();
+  if (behind) weap(); spr(p.hurtT > .12 ? tint(i, '#ffffff') : i, x - 8, y - 20, fl); if (!behind) weap(); JOB.draw(p, x, y);
 }
 function handPos(p) { const b = Math.sin(G.t * 6) * .6; return p.dir === 'side' ? [p.x + (p.flip ? -6 : 6), p.y - 6 + b] : p.dir === 'down' ? [p.x + 6, p.y - 6 + b] : [p.x - 6, p.y - 7 + b]; }
 

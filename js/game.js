@@ -3,7 +3,7 @@
 const SAVE_KEY = 'deungjigi.save.v1', OPT_KEY = 'deungjigi.opt';
 const newSave = () => ({
   v: 1, sv: 2, lvl: 1, xp: 0, pend: 0, gold: 20, shard: 0, hp: 100, oil: 100, pot: 3, flask: 1,
-  weapon: '#1', eq: [], bag: [{ id: '#1', kind: 'w', base: 'poker', r: 1, lv: 0, af: rollAffix('w', 1, .85) }], uid: 1, dry: 0, shop: null, perks: {}, forge: 0, flames: ['ember'], flame: 0,
+  weapon: '#1', eq: [], bag: [{ id: '#1', kind: 'w', base: 'poker', r: 1, lv: 0, af: rollAffix('w', 1, .85) }], uid: 1, dry: 0, shop: null, perks: {}, forge: 0, flames: ['ember'], flame: 0, job: null,
   lamps: {}, chests: {}, bosses: {}, pages: {}, quests: {}, flags: {}, seen: {}, broken: {},
   tier: {}, caves: {}, saved: {}, wanted: { id: null, done: {}, hit: null }, well: 0, potLv: 0, tips: {}, fails: {}, wounds: {}, ev: {}, evBag: [], evLast: null, evN: 0, souls: 0, boon: null,
   kills: 0, deaths: 0, time: 0, at: { zone: 'hub', lamp: null },
@@ -27,7 +27,7 @@ function calcStats() {
     maxhp: Math.round((100 + (S.lvl - 1) * 6 + k('hide') * 24 + a.hp) * (c('glass') ? .75 : 1)),
     maxoil: 100 + k('wick') * 15 + (c('tank') ? 50 : 0) + a.oil,
     atk: w.dmg * (1 + .1 * S.forge) * (1 + .1 * k('edge')) * (1 + .03 * (S.lvl - 1)) * (c('glass') ? 1.35 : 1) * (1 + a.atk / 100),
-    crit: .05 + .07 * k('crit') + a.crit / 100 + (w.crit || 0), spd: 92 * (1 + .06 * k('step')) * (c('cat') ? 1.12 : 1) * (1 + a.move / 100),
+    crit: .05 + .07 * k('crit') + a.crit / 100 + (w.crit || 0), critd: 1.8, spd: 92 * (1 + .06 * k('step')) * (c('cat') ? 1.12 : 1) * (1 + a.move / 100),
     light: (1 + .1 * k('wick')) * (c('bell') ? 1.25 : 1) * (1 + a.light / 100), drain: .85 * (c('bell') ? .75 : 1) * Math.pow(.88, k('thrift')),
     def: Math.max(.3, Math.pow(.93, k('coat')) * (1 - Math.min(40, a.def) / 100)), skill: 1 + .2 * k('focus') + a.skill / 100, cost: (c('flower') ? .7 : 1) * Math.pow(.88, k('thrift')),
     dashCd: .62 * (c('moth') ? .65 : 1), leech: (c('wick') ? .04 : 0) + a.leech / 100, gold: (c('crow') ? 1.5 : 1) + a.gold / 100, oilDrop: 1 + .5 * k('purse'),
@@ -35,6 +35,7 @@ function calcStats() {
     drum: c('drum'), mirror: c('mirror'), ash: c('ash'), boots: c('boots'), w,
   };
   w.range *= 1 + .07 * k('wide'); w.cd /= 1 + .06 * k('quick');
+  for (const j of jobLine()) JOBS[j].f(st);
   if (S.boon) BOONS[S.boon.k].f(st);
   if (yearOf() && NIGHTS[S.night].f) NIGHTS[S.night].f(st);
   if (G.p) G.p.st = st;
@@ -235,13 +236,13 @@ function hitEnemy(e, mult, ang, o = {}) {
   if (e.prop) return hitProp(e);
   if ((e.def.boss && !e.on) || e.gone) return false;
   let d = st.atk * mult * BOOK.mult(e) * rand(.92, 1.08), crit = o.crit || Math.random() < st.crit;
-  const tr = !o.skill && !o.tr && st.w.tr; if (tr) d *= traitMult(tr, e); if (o.skill) d *= st.skill; if (crit) d *= 1.8; if (st.ash && S.hp < st.maxhp * .4) d *= 1.45; if (S.oil <= 0) d *= .7; if (e.freeze > 0) d *= 1.3;
-  if (p.focus > 0 && !o.dot) { d *= 2; crit = true; p.focus = 0; }
+  const tr = !o.skill && !o.tr && st.w.tr; if (tr) d *= traitMult(tr, e); if (o.skill) d *= st.skill; if (st.torch) d *= 1 + Math.min(.35, .5 * Math.max(0, 1 - S.hp / st.maxhp)); if (p.wind > 0) d *= 1.15; if (st.ash && S.hp < st.maxhp * .4) d *= 1.45; if (S.oil <= 0) d *= .7; if (e.freeze > 0) d *= 1.3;
+  if (p.focus > 0 && !o.dot) { d *= 2; crit = true; p.focus = 0; } if (crit) d *= st.critd;
   if (e.type === 'knight' && !o.skill && !o.tech && (e.s === 'walk' || e.s === 'wind') && !(e.freeze > 0) && Math.abs(angDiff(ang + Math.PI, e.face || 0)) < 1.2 && st.w.base !== 'hammer') { d *= .25; SND.play('block'); burst(e.x + Math.cos(e.face) * 8, e.y - 10, 6, '#d0e4f4', 70, 1); }
   if ((e.type === 'beetle' && e.s !== 'rest' || e.type === 'crab' && e.s === 'walk') && !o.skill && !o.tech && !(e.freeze > 0) && !['hammer', 'axe'].includes(st.w.base)) { d *= .5; SND.play('block'); }
   if (e.ward) { if (o.skill && !o.dot) { e.ward = 0; SND.play('crit'); burst(e.x, e.y - 8, 24, '#f0d060', 110, 1); } else { d *= .5; SND.play('block'); } }
   if ((e.type === 'master' || e.type === 'night') && G.snuff > 0) d *= .5;
-  d = Math.max(1, Math.round(d)); e.hp -= d; if (tr) traitHit(tr, e, d); e.flash = .09; e.awake = true;
+  d = Math.max(1, Math.round(d)); e.hp -= d; if (tr) traitHit(tr, e, d); if (p.blaze > 0 && !o.skill) traitHit('ember', e, d); e.flash = .09; e.awake = true;
   num(e.x, e.y - (e.def.boss ? 34 : 18), crit ? d + '!' : d, o.dot ? '#8fe07a' : crit ? '#ffd24a' : '#ffffff');
   if (!o.dot) {
     const kb = (o.kb ?? st.w.kb) * (e.def.boss ? 0 : e.def.heavy ? .3 : 1) * (e.elite ? .5 : 1); e.kx = Math.cos(ang) * kb; e.ky = Math.sin(ang) * kb;
@@ -249,7 +250,7 @@ function hitEnemy(e, mult, ang, o = {}) {
     SND.play(crit ? 'crit' : 'hit'); G.stop = Math.max(G.stop, crit ? .075 : .04); shake(crit ? 3 : 1.2);
   }
   if (st.leech && !o.skill && p.sip > 0) { const h = Math.min(d * st.leech, p.sip); p.sip -= h; S.hp = Math.min(st.maxhp, S.hp + h); }
-  if (e.hp <= 0) kill(e); return true;
+  if (e.hp <= 0) { kill(e); JOB.kill(o); } return true;
 }
 function hitProp(e) {
   if (e.type === 'brazier') { if (!e.lit) { e.lit = true; SND.play('ember'); burst(e.x, e.y - 14, 16, '#ffb04a', 70, 1); if (G.snuff > 0) { G.snuff = 0; UI.toast('불이 다시 붙었다'); } return true; } return false; }
@@ -272,7 +273,7 @@ function kill(e) {
   if (d.boss) { if (night('deep')) dropGear(e.x + 18, e.y + 30, 'boss'); shake(10); G.stop = .25; GAME.bossEnd(e); }
 }
 function hurt(dmg, x, y, o = {}) {
-  const p = G.p; if (G.mode !== 'play') return false;
+  const p = G.p; if (G.mode !== 'play') return false; if (p.ward && JOB.block(o.soft)) return false;
   if (p.inv > 0) { if (p.dashT > 0 && !p.perf && !o.soft) { p.perf = true; p.focus = 2.2; G.slow = .55; SND.play('perfect'); num(p.x, p.y - 26, '!!', '#9adfff'); burst(p.x, p.y - 8, 14, '#9adfff', 90, 1); if (!S.flags.perf) { S.flags.perf = 1; UI.toast('완벽 회피! 다음 공격이 두 배로 들어간다'); } if (p.st.guard) S.hp = Math.min(p.st.maxhp, S.hp + p.st.maxhp * p.st.guard); } return false; }
   let d = dmg * p.st.def * rand(.92, 1.08); if (S.oil <= 0) d *= 1.4; d = Math.max(1, Math.round(d)); S.hp -= d; if (BOOK.fight) BOOK.fight.hit++; p.inv = o.soft ? .35 : .75; p.hurtT = .25;
   const a = Math.atan2(p.y - y, p.x - x); if (!o.soft) { p.vx = Math.cos(a) * 150; p.vy = Math.sin(a) * 150; G.stop = Math.max(G.stop, .06); }
@@ -288,23 +289,25 @@ function aim() {
 function setFace(p, a) { p.face = a; const c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) > Math.abs(s) * .9) { p.dir = 'side'; p.flip = c < 0; } else p.dir = s > 0 ? 'down' : 'up'; }
 function updPlayer(dt) {
   const p = G.p, st = p.st; p.sip = Math.min(st.maxhp * .03, (p.sip || 0) + st.maxhp * .02 * dt); // 흡혈은 1초에 최대 체력의 2%까지
-  for (const k of ['atkT', 'atkCd', 'dashCd', 'inv', 'skillCd', 'hurtT', 'focus', 'comboT', 'buf', 'lampT', 'slowT', 'tw', 'techCd', 'rush']) if (p[k] > 0) p[k] -= dt;
+  for (const k of ['atkT', 'atkCd', 'dashCd', 'inv', 'skillCd', 'hurtT', 'focus', 'comboT', 'buf', 'lampT', 'slowT', 'tw', 'techCd', 'rush', 'jobCd', 'blkT', 'wind', 'blaze', 'soulT']) if (p[k] > 0) p[k] -= dt;
+  JOB.tick(p, st, dt);
   let mx = held('right') - held('left'), my = held('down') - held('up'); const l = hyp(mx, my); if (l) { mx /= l; my /= l; }
   if (hit('attack') || held('attack') && p.atkCd <= 0) p.buf = .18;
   if (p.dashT > 0) {
     p.dashT -= dt; mv(p, Math.cos(p.dashA) * 285 * dt, Math.sin(p.dashA) * 285 * dt);
     if ((p.gh = (p.gh || 0) - dt) <= 0) { p.gh = .035; G.fx.push({ k: 'ghost', x: p.x, y: p.y, dir: p.dir, flip: p.flip, f: p.walk * 8 & 3, t: 0, max: .25 }); if (st.trail) G.haz.push({ k: 'fire', me: 1, x: p.x, y: p.y, r: 11, t: 1.3, tick: 0, m: .22 * st.trail }); }
   } else {
-    const fl = tileAt(p.x, p.y) === 3 && !st.boots && G.map.T.sp ? G.map.T.sp.k : '', sp = st.spd * (p.atkT > 0 ? .38 : 1) * (p.lampT > 0 ? 0 : 1) * (fl === 'slow' ? .62 : 1) * (p.slowT > 0 ? .5 : 1), ik = fl === 'ice' ? 1 - Math.exp(-2.6 * dt) : 1;
+    const fl = tileAt(p.x, p.y) === 3 && !st.boots && G.map.T.sp ? G.map.T.sp.k : '', sp = st.spd * (p.atkT > 0 ? .38 : 1) * (p.lampT > 0 ? 0 : 1) * (fl === 'slow' ? .62 : 1) * (p.slowT > 0 ? .5 : 1) * (p.ward ? .5 : 1), ik = fl === 'ice' ? 1 - Math.exp(-2.6 * dt) : 1;
     p.ix = lerp(p.ix, mx * sp, ik); p.iy = lerp(p.iy, my * sp, ik); if (hyp(p.ix, p.iy) > 4) walkSlide(p, p.ix * dt, p.iy * dt);
     if (fl === 'hot' && (p.hotT = (p.hotT || 0) + dt) > .55) { p.hotT = 0; hurt(5 * TIER.dmg(G.tier), p.x, p.y, { soft: 1 }); }
     if (l) { p.walk += dt * sp / 92; if (p.atkT <= 0) setFace(p, Math.atan2(my, mx)); } else p.walk = 0;
-    if (hit('dash') && p.dashCd <= 0) { p.dashT = .2; p.inv = Math.max(p.inv, .26); p.dashCd = st.dashCd; p.dashA = l ? Math.atan2(my, mx) : p.face; p.perf = false; p.atkT = 0; p.tw = .5; SND.play('dash'); burst(p.x, p.y, 6, '#8a84a8', 40); }
+    if (hit('dash') && p.dashCd <= 0) { p.dashT = .2; p.inv = Math.max(p.inv, .26); p.dashCd = st.dashCd; p.dashA = l ? Math.atan2(my, mx) : p.face; p.perf = false; p.atkT = 0; p.tw = .5; if (st.dancer) p.wind = 2.2; SND.play('dash'); burst(p.x, p.y, 6, '#8a84a8', 40); }
   }
   if (G.gust && G.gust.w <= 0) mv(p, Math.cos(G.gust.a) * 44 * dt, Math.sin(G.gust.a) * 44 * dt);
   mv(p, p.vx * dt, p.vy * dt); p.vx *= Math.exp(-9 * dt); p.vy *= Math.exp(-9 * dt);
-  if (p.buf > 0 && p.atkCd <= 0 && p.dashT <= 0) { if (p.tw > 0 && !(p.techCd > 0)) useTech(p, st); else attack(p, st); }
-  if (hit('skill') && p.skillCd <= 0 && p.dashT <= 0) skill(p, st);
+  if (p.buf > 0 && p.atkCd <= 0 && p.dashT <= 0 && !p.ward) { if (p.tw > 0 && !(p.techCd > 0)) useTech(p, st); else attack(p, st); }
+  if (hit('skill') && p.skillCd <= 0 && p.dashT <= 0 && !p.ward) skill(p, st);
+  if (hit('job') && p.dashT <= 0) JOB.use(p);
   if (hit('swap') && S.flames.length > 1) { S.flame = (S.flame + 1) % S.flames.length; SND.play('ui'); }
   ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'].forEach((k, i) => { if (hit(k) && S.flames[i]) { S.flame = i; SND.play('ui'); } });
   if (hit('potion')) useItem('pot'); if (hit('flask')) useItem('flask');
@@ -325,15 +328,16 @@ function attack(p, st) {
   p.vx += Math.cos(a) * (fin ? 110 : 60); p.vy += Math.sin(a) * (fin ? 110 : 60);
   const r = w.range * (fin ? 1.2 : 1), arc = w.arc * (fin ? 1.2 : 1), x = p.x, y = p.y - 6; p.swing = { a, arc, side: p.combo & 1 ? -1 : 1 };
   G.fx.push({ k: 'slash', a, arc, r, t: 0, max: fin ? .2 : .15, c: p.focus > 0 ? '#9adfff' : w.col, side: p.swing.side, fin }); SND.play(fin ? 'swing3' : 'swing');
-  const got = []; for (const e of G.ents) { if (e.hp <= 0) continue; const dx = e.x - x, dy = e.y - 5 - y, d = hyp(dx, dy), er = e.r; if (d < r + er && (d < er + 8 || Math.abs(angDiff(Math.atan2(dy, dx), a)) < arc / 2 + er / Math.max(d, 1) * .8)) if (hitEnemy(e, fin ? (st.drum ? 2.1 : 1.5) : 1, Math.atan2(dy, dx), { kb: w.kb * (fin ? 1.7 : 1) }) && fin && !e.prop) got.push(e); } if (fin) traitFin(w.tr, got, a);
+  const got = []; for (const e of G.ents) { if (e.hp <= 0) continue; const dx = e.x - x, dy = e.y - 5 - y, d = hyp(dx, dy), er = e.r; if (d < r + er && (d < er + 8 || Math.abs(angDiff(Math.atan2(dy, dx), a)) < arc / 2 + er / Math.max(d, 1) * .8)) if (hitEnemy(e, fin ? (st.drum ? 2.1 : 1.5) : 1, Math.atan2(dy, dx), { kb: w.kb * (fin ? 1.7 : 1), crit: p.sure > 0 }) && fin && !e.prop) got.push(e); } if (fin) traitFin(w.tr, got, a); if (p.sure > 0) p.sure--;
   let cut = 0; G.shots = G.shots.filter(s => { if (s.me || s.hard) return true; const dx = s.x - x, dy = s.y - y, d = hyp(dx, dy); if (d < r + 6 && Math.abs(angDiff(Math.atan2(dy, dx), a)) < arc / 2 + .25) { cut++; burst(s.x, s.y, 6, '#fff0c0', 60, 1); if (st.mirror) { const v = hyp(s.vx, s.vy) * 1.5 + 60; Object.assign(s, { me: 1, ret: 1, orb: null, turn: 0, home: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.2 }); return true; } return false; } return true; });
   if (cut) { SND.play('block'); S.oil = Math.min(st.maxoil, S.oil + cut * 2); }
   if (fin && st.burst) blast(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 24 + st.burst * 6, .55 * st.burst);
 }
 function blast(x, y, r, mult, col = '255,170,80') { G.fx.push({ k: 'boom', x, y, r, t: 0, max: .32, c: col }); burst(x, y, 16, '#ffb04a', 100, 1); SND.play('boom'); shake(3); for (const e of G.ents) if (e.hp > 0 && hyp(e.x - x, e.y - 5 - y) < r + e.r) hitEnemy(e, mult, Math.atan2(e.y - y, e.x - x), { skill: 1, kb: 120 }); }
-function skill(p, st) {
-  const id = S.flames[S.flame], f = FLAMES[id], cost = f.cost * st.cost; if (S.oil < cost) { SND.play('no'); UI.toast('기름이 모자라다'); return; }
-  S.oil -= cost; p.skillCd = f.cd; const a = aim(); setFace(p, a); p.atkT = .15; SND.play(id);
+// free: 불 지피기로 거듭 나가는 불꽃의 이름
+function skill(p, st, free) {
+  const id = free || S.flames[S.flame], f = FLAMES[id], cost = free ? 0 : f.cost * st.cost; if (S.oil < cost) { SND.play('no'); UI.toast('기름이 모자라다'); return; }
+  S.oil -= cost; if (!free) { p.skillCd = f.cd; const n = p.dbl || 0; p.dbl = 0; for (let i = 1; i < n; i++) after(i * .3, () => { if (G.p === p && G.mode === 'play') skill(p, p.st, id); }); } const a = aim(); setFace(p, a); p.atkT = .15; SND.play(id);
   if (id === 'ember') G.shots.push({ me: 1, k: 'ember', x: p.x + Math.cos(a) * 10, y: p.y - 6 + Math.sin(a) * 10, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 5, life: .8, c: '#ffb04a' });
   if (id === 'vine') {
     let d = 46; if (K.useMouse) d = clamp(hyp(K.mouse.x + G.cam.x - p.x, K.mouse.y + G.cam.y - p.y), 20, 100); const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
@@ -357,7 +361,8 @@ function updWorld(dt) {
     if (s.orb) { const o = s.orb; o.t -= dt; o.a += o.w * dt; o.r = Math.min(o.R, o.r + 60 * dt); s.x = o.e.x + Math.cos(o.a) * o.r; s.y = o.e.y - 10 + Math.sin(o.a) * o.r * .85; if (o.e.hp <= 0) s.life = 0; else if (o.t <= 0) { const a = Math.atan2(p.y - 6 - s.y, p.x - s.x); s.vx = Math.cos(a) * o.sp; s.vy = Math.sin(a) * o.sp; s.orb = null; s.life = 2.2; } }
     else { if (G.gust && G.gust.w <= 0) { s.vx += Math.cos(G.gust.a) * 70 * dt; s.vy += Math.sin(G.gust.a) * 70 * dt; } s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; }
     let dead = s.life <= 0 || (!s.orb && solidAt(s.x, s.y + 4, true));
-    if (s.ret) { for (const e of G.ents) if (!dead && !e.prop && e.hp > 0 && !e.gone && hyp(e.x - s.x, e.y - 6 - s.y) < e.r + s.r + 3) { dead = true; hitEnemy(e, .9, Math.atan2(s.vy, s.vx), { skill: 1, kb: 40 }); } return !dead; }
+    if (s.soul && s.to.hp > 0 && !s.to.gone) { const c0 = Math.atan2(s.vy, s.vx), a = c0 + clamp(angDiff(Math.atan2(s.to.y - 6 - s.y, s.to.x - s.x), c0), -7 * dt, 7 * dt); s.vx = Math.cos(a) * 210; s.vy = Math.sin(a) * 210; }
+    if (s.ret) { for (const e of G.ents) if (!dead && !e.prop && e.hp > 0 && !e.gone && hyp(e.x - s.x, e.y - 6 - s.y) < e.r + s.r + 3) { dead = true; hitEnemy(e, s.m || .9, Math.atan2(s.vy, s.vx), { skill: 1, kb: 40, dot: s.soul }); } return !dead; }
     if (s.me) { for (const e of G.ents) if (!dead && e.hp > 0 && !e.gone && !(e.type === 'brazier' && e.lit) && hyp(e.x - s.x, e.y - 6 - s.y) < e.r + s.r + 2) dead = true; if (dead) blast(s.x, s.y, 30, 1.8); if (Math.random() < .6) G.parts.push({ x: s.x, y: s.y, vx: rand(-15, 15), vy: rand(-25, 5), t: 0, max: .4, c: pick(['#ffb04a', '#ff7a3a', '#ffe0a0']), glow: 1, s: 1 }); }
     else if (hyp(p.x - s.x, p.y - 6 - s.y) < s.r + 5) { if (hurt(s.dmg, s.x - s.vx, s.y - s.vy) || p.inv <= 0) dead = true; }
     if (dead && !s.me) burst(s.x, s.y, 3, s.c, 30, 1); return !dead;

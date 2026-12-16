@@ -35,7 +35,7 @@ const K = { down: {}, hit: {}, mouse: { x: 0, y: 0 }, useMouse: false };
 const BIND = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   attack: ['KeyJ', 'Mouse0'], dash: ['KeyK', 'Space'], skill: ['KeyL', 'Mouse2'], swap: ['KeyQ'],
-  use: ['KeyE'], potion: ['KeyR'], flask: ['KeyT'], menu: ['KeyI', 'Escape', 'Tab'], map: ['KeyM'],
+  use: ['KeyE'], potion: ['KeyR'], flask: ['KeyT'], job: ['KeyF'], status: ['KeyC'], menu: ['KeyI', 'Escape', 'Tab'], map: ['KeyM'],
   f1: ['Digit1'], f2: ['Digit2'], f3: ['Digit3'], f4: ['Digit4'], f5: ['Digit5'], f6: ['Digit6']
 };
 const held = n => BIND[n].some(c => K.down[c]);

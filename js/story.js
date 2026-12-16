@@ -56,7 +56,7 @@ function endingOf(k) {
 const reward = (sh, go) => { S.shard += sh; S.gold += go; SND.play('quest'); UI.toast(ic('shard') + `별조각 ${sh} ` + ic('gold') + `금화 ${go}`); };
 const HUNTS = [[25, 3, 90], [200, 6, 300], [600, 10, 900], [1200, 16, 2000]];
 const NPCS = {
-  moran: { name: '모란', role: '촌장', mark: () => !S.flags.met || (S.flags.told || 0) < seeds(), talk() {
+  moran: { name: '모란', role: '촌장', mark: () => !S.flags.met || (S.flags.told || 0) < seeds() || JOB.due(), talk() {
     const n = seeds();
     if (!S.flags.met) return { lines: [
       '깼구나. 사흘을 내리 잤단다.',
@@ -64,7 +64,9 @@ const NPCS = {
       '큰등을 다시 켜려면 흩어진 불씨를 모아야 해. 아홉 땅에 하나씩 있다더구나.',
       '우선 동쪽 숲부터 가거라. 길가의 등을 보거든 꼭 켜고. 작은 등이라고 우습게 보지 말고.',
       '그나저나 밥을 여덟 그릇이나 펐네. 우리 마을은 일곱인데… 요즘 자꾸 하나를 더 푼단다.',
-    ], done() { S.flags.met = 1; S.flags.told = 0; UI.toast('새 여정: 숲의 불씨'); GAME.save(); } };
+      '떠나기 전에 하나만 묻자. 너는 어떤 등지기가 되고 싶으냐?',
+    ], done() { S.flags.met = 1; S.flags.told = 0; UI.toast('새 여정: 숲의 불씨'); GAME.save(); if (JOB.due()) JOB.offer(); } };
+    if (JOB.due() && (S.flags.told || 0) >= n) return { lines: S.job ? ['불빛이 제법 커졌구나. 이제는 너만의 싸우는 법이 보여.', '한 걸음 더 나아가 볼래?'] : ['가만 보니 등을 드는 네 손이 많이 달라졌구나.', '앞에 설 사람인지, 달릴 사람인지, 불을 다룰 사람인지. 네가 말해 보렴.'], done() { JOB.offer(); } };
     const T = [
       ['숲은 동쪽 길로 나가면 된단다. 등 셋을 켜면 안쪽 길이 열릴 게야.', '기름이 떨어지거든 욕심내지 말고 등 곁으로 돌아와.'],
       ['숲의 불씨구나. 손이 다 따뜻해지네.', '동쪽의 늪과 북쪽 서고로 가는 길이 열렸어. 어느 쪽이든 네가 끌리는 대로 가렴.', '서고에는 사서장이 있을 텐데… 이름이 뭐였더라. 늘 인사하던 사람인데.'],
@@ -77,7 +79,7 @@ const NPCS = {
       ['이제 첨탑만 남았구나. 하늘길이 이어졌어.', '온을 만나거든 전해 다오. 밥은 먹고 다니라고.'],
       ['…온을 만났구나. 얼굴에 다 쓰여 있다.', '큰등 앞에 서면 네가 고르렴. 무엇을 고르든, 밥은 해 두마.'],
     ];
-    return { lines: S.flags.ending ? ['밥 먹고 가렴. 해가 다시 짧아지거든, 큰등 앞에 서 보고.'] : yearOf() ? [MORAN_AGAIN[n]] : T[n], done() { S.flags.told = n; GAME.save(); } };
+    return { lines: S.flags.ending ? ['밥 먹고 가렴. 해가 다시 짧아지거든, 큰등 앞에 서 보고.'] : yearOf() ? [MORAN_AGAIN[n]] : T[n], done() { S.flags.told = n; GAME.save(); if (JOB.due()) JOB.offer(); } };
   } },
   soedol: { name: '쇠돌', role: '대장장이 · 단련', mark() { const q = S.quests.hunt; return !q || canForge() || (HUNTS[q.lv || 0] && q.n >= HUNTS[q.lv || 0][0]); }, talk() {
     const q = S.quests.hunt;
@@ -181,6 +183,7 @@ function mainGoal() {
   if (n >= 9) return out('아침을 고르다', id === 'hub' ? '큰등 앞에 서자' : '여명 마을의 큰등으로 돌아가자', id === 'hub' ? [m.great.x, m.great.y + 14] : exitAt(m));
   const open = REGIONS.filter(r => unlocked(r) && !S.bosses[r + '2']), nm = open.map(r => REG[r].name), dir = { east: '동쪽', north: '북쪽', west: '서쪽' };
   if (id === 'hub' && (S.flags.told || 0) < n) return out(`불씨 ${n}/9`, '모란이 할 말이 있는 것 같다', N('moran'));
+  if (id === 'hub' && JOB.due()) return out(S.job ? '두 갈래' : '등지기의 길', '모란과 이야기하고 직업을 정하자', N('moran'));
   const first = open.find(r => S.tier[r] !== undefined) || open[0], ex = m && m.exits.find(e => e.road === REG[first].road);
   return out(`불씨 ${n}/9`, id === 'hub' ? `${dir[REG[first].road]} 길로 나가 ${REG[first].name}${eul(REG[first].name, '으로', '로')} 가자${nm.length > 1 ? ` · 갈 수 있는 곳 ${nm.length}곳` : ''}` : `마을로 돌아가 다음 땅으로 떠나자`, id === 'hub' ? ex && [(ex.x + ex.w / 2) * TS, (ex.y + ex.h / 2) * TS] : exitAt(m));
 }
@@ -199,6 +202,8 @@ const TIPS = {
   oil: ['기름', '등불은 기름으로 탄다. 왼쪽 위 손등이 비면 약해진다. 적과 항아리가 기름을 떨어뜨린다. <kbd>T</kbd>로 기름병을 쓴다.'],
   potion: ['회복약', '체력이 낮다. <kbd>R</kbd>로 회복약을 마신다.'],
   skill: ['불꽃', '<kbd>L</kbd> 또는 오른쪽 클릭으로 불꽃을 쏜다. 기름을 쓴다.'],
+  job: ['직업 기술', '<kbd>F</kbd>로 직업의 기술을 쓴다. 한 번 쓰면 잠시 쉬어야 한다. 무엇을 하는 기술인지는 메뉴의 상태에 적혀 있다.'],
+  char: ['상태', '<kbd>C</kbd>를 누르면 지금의 능력치와, 그 값이 어디서 왔는지 볼 수 있다.'],
   swap: ['불꽃 바꾸기', '<kbd>Q</kbd> 또는 숫자키로 불꽃을 바꾼다.'],
   lamp: ['작은 등', '등 곁에서 <kbd>E</kbd>로 불을 붙인다. 다 켜진 등에서는 쉬고, 저장하고, 다른 등으로 갈 수 있다.'],
   vigil: ['등 지키기', '불을 붙이면 그림자가 몰려온다. 등 위의 칸이 다 차면 불이 자리 잡는다. 너무 멀어지면 꺼진다. 등마다 어둠이 덤비는 방식이 다르다.'],
@@ -237,6 +242,7 @@ const HELP = [
   ['수첩', '메뉴의 수첩에 만난 그림자와 이긴 보스가 적힌다. 마을에서는 이긴 보스를 꿈에서 다시 만나 별을 모을 수 있다.'],
   ['게임패드', '꽂고 아무 단추나 누르면 바로 쓸 수 있다. 화면의 글자도 게임패드에 맞게 바뀐다.'],
   ['무기 기술', '구른 직후에 벤다. 한 번 쓰면 2초 남짓 쉰다. 어떤 기술인지는 가방에서 무기를 보면 나온다.'],
+  ['직업', '처음에 모란에게서 셋 중 하나를 고르고, 불씨 셋을 모으면 두 갈래로 나뉜다. 직업마다 특성과 기술이 다르고, 무기는 가리지 않는다. 마을에서 메뉴의 상태를 열면 금화를 내고 바꿀 수 있다.'],
   ['깃든 힘', '귀하거나 별빛인 무기에는 싸우는 방법을 바꾸는 힘이 깃들기도 한다. 칸 오른쪽 아래의 노란 모서리가 표시다.'],
   ['기름', '등불 밖에서는 조금씩 줄어든다. 0이 되면 약해진다. 적, 항아리, 켠 등에서 채운다.'],
   ['장비', '색은 등급이다. 초록 1개, 파랑 2개, 보라 3개의 옵션이 붙는다. 단계가 높을수록 기본 피해도 크다. 안 쓰는 것은 가방에서 X로 녹인다.'],

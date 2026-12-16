@@ -29,7 +29,7 @@ const UI = {
     const dir = { ArrowDown: [0, 1], KeyS: [0, 1], ArrowUp: [0, -1], KeyW: [0, -1], ArrowRight: [1, 0], KeyD: [1, 0], ArrowLeft: [-1, 0], KeyA: [-1, 0] }[e.code];
     if (dir && f.length) { this.move(f, i, dir); SND.play('ui'); }
     else if (ok && i >= 0) f[i].click(); else if (/^Digit[1-9]$/.test(e.code) && f[+e.code[5] - 1] && c.o.digits) f[+e.code[5] - 1].click();
-    else if (c.o.esc && ['Escape', 'KeyI', 'KeyM', 'Tab'].includes(e.code)) { SND.play('close'); this.close(); } return true;
+    else if (c.o.esc && ['Escape', 'KeyI', 'KeyM', 'KeyC', 'Tab'].includes(e.code)) { SND.play('close'); this.close(); } return true;
   },
 
   move(f, i, [dx, dy]) {
@@ -164,9 +164,10 @@ const UI = {
   // ── 메뉴 ──
   openMenu(tab = 'gear') {
     SND.play('open');
-    const tabs = { gear: '가방', quest: '여정', book: '수첩', map: '지도', help: '도움말', set: '설정' }, sw = t => { tab = t; this.redraw(Object.keys(tabs).indexOf(t)); };
+    const tabs = { gear: '가방', char: '상태', quest: '여정', book: '수첩', map: '지도', help: '도움말', set: '설정' }, sw = t => { tab = t; this.redraw(Object.keys(tabs).indexOf(t)); };
     this.modal('menu', b => { const n = el('div', 'tabs'); for (const t in tabs) n.append(btn(tabs[t], () => sw(t), { cls: 'tab' + (t === tab ? ' on' : '') })); b.append(n); const c = el('div', 'page ' + tab); b.append(c); this['tab_' + tab](c); b.append(el('div', 'foot', 'Q 다음 탭 · Esc 닫기')); },
       { esc: 1, key: e => { if (e.code === 'KeyX' && !e.repeat) { const b = document.activeElement; if (b && b.melt) b.melt(); return true; } if (e.code === 'KeyQ') { const k = Object.keys(tabs); sw(k[(k.indexOf(tab) + 1) % k.length]); SND.play('ui'); return true; } } });
+    if (tab !== 'gear' && this.cur.root.classList.contains('menu')) this.focus(this.opts()[Object.keys(tabs).indexOf(tab)]);
   },
   // 인벤토리: 왼쪽은 칸, 오른쪽은 고른 물건의 설명
   tab_gear(c) {
@@ -233,7 +234,7 @@ const UI = {
     c.append(btn(`글자 크기<em>${['작게', '보통', '크게'][this.big ?? 1]}</em>`, () => { this.big = ((this.big ?? 1) + 1) % 3; this.fit(); this.saveOpt(); this.again(); }));
     c.append(btn(`화면 흔들림<em>${G.shakeOpt ? '켬' : '끔'}</em>`, () => { G.shakeOpt = G.shakeOpt ? 0 : 1; this.saveOpt(); this.again(); }), el('div', 'keys', this.keysHtml), btn('기록 관리', () => { this.close(); SAFE.manage(() => this.openMenu('set')); }, { sub: '파일로 내보내고 가져온다' }), btn('저장하고 처음 화면으로', () => { GAME.save(); this.close(); this.title(); }, { cls: 'out' }));
   },
-  get keysHtml() { return (PAD.on ? [['이동', '왼쪽 막대'], ['베기', 'X / RT'], ['회피', 'A'], ['불꽃', 'B'], ['불꽃 바꾸기', 'LB'], ['상호작용', 'Y'], ['회복약', 'RB'], ['기름병', 'LT'], ['메뉴', 'Start'], ['지도', 'Back']] : [['이동', 'W A S D'], ['베기', 'J / 왼쪽 클릭'], ['회피', 'K / Space'], ['불꽃', 'L / 오른쪽 클릭'], ['불꽃 바꾸기', 'Q / 1~6'], ['상호작용', 'E'], ['회복약', 'R'], ['기름병', 'T'], ['메뉴', 'I / Esc'], ['지도', 'M'], ['소리 끄기', 'N']]).map(([a, b]) => `<span>${a}</span><kbd>${b}</kbd>`).join(''); },
+  get keysHtml() { return (PAD.on ? [['이동', '왼쪽 막대'], ['베기', 'X / RT'], ['회피', 'A'], ['불꽃', 'B'], ['불꽃 바꾸기', 'LB'], ['상호작용', 'Y'], ['직업 기술', 'LT'], ['회복약', 'RB'], ['기름병', 'R3'], ['메뉴', 'Start'], ['지도', 'Back']] : [['이동', 'W A S D'], ['베기', 'J / 왼쪽 클릭'], ['회피', 'K / Space'], ['불꽃', 'L / 오른쪽 클릭'], ['불꽃 바꾸기', 'Q / 1~6'], ['상호작용', 'E'], ['직업 기술', 'F'], ['회복약', 'R'], ['기름병', 'T'], ['메뉴', 'I / Esc'], ['상태', 'C'], ['지도', 'M'], ['소리 끄기', 'N']]).map(([a, b]) => `<span>${a}</span><kbd>${b}</kbd>`).join(''); },
   saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify({ v: SND.vol, s: G.shakeOpt, b: this.big ?? 1 })); } catch (e) { /* 설정 저장 불가: 무시해도 된다 */ } },
   loadOpt() { try { const o = JSON.parse(localStorage.getItem(OPT_KEY)); if (o) { Object.assign(SND.vol, o.v); G.shakeOpt = o.s; this.big = o.b ?? 1; } } catch (e) { /* 기본값 사용 */ } },
   title() {
@@ -268,6 +269,7 @@ const UI = {
     this.tickTip(dt); if (this.cur && this.cur.o.tick) this.cur.o.tick(dt); const show = G.mode !== 'title'; document.body.classList.toggle('playing', show); if (!show) return; const p = G.p, st = p.st;
     this.set('hpf', clamp(S.hp / st.maxhp * 100, 0, 100).toFixed(1) + '%', 'width'); this.set('hpl', clamp(S.hp / st.maxhp * 100, 0, 100).toFixed(1) + '%', 'width'); this.set('hpt', `${Math.ceil(S.hp)} / ${st.maxhp}`); this.set('xpf', (S.xp / xpNeed(S.lvl) * 100).toFixed(1) + '%', 'width'); this.set('lv', S.lvl); this.set('gold', S.gold); this.set('shard', S.shard); this.set('oilt', Math.ceil(S.oil)); this.set('pot', S.pot); this.set('flask', S.flask);
     const fs = S.flames.map((f, i) => `<div class="fl${i === S.flame ? ' on' : ''}${S.oil < FLAMES[f].cost * st.cost ? ' no' : ''}" style="--c:${FLAMES[f].col}">${ic(f)}${i === S.flame ? `<b>${FLAMES[f].name}</b>` : ''}<kbd>${i + 1}</kbd></div>`).join(''); this.set('flames', fs, 'innerHTML');
+    const J = JOBS[S.job], q = J ? p.ward ? 1 : clamp((p.jobCd || 0) / J.cd, 0, 1) : 0; this.set('job', J ? `${ic('j_' + S.job)}<i style="height:${Math.ceil(q * 20) * 5}%"></i><em>${q && !p.ward ? Math.ceil(p.jobCd) : ''}</em>` : '', 'innerHTML'); $('#jobw').classList.toggle('off', !J);
     const [a, b] = G.vig ? [VIGS[G.vig.k].name, VIGS[G.vig.k].desc] : mainGoal(); this.set('goal', `<b>${a}</b><span>${b}</span>${S.boon ? `<em>${BOONS[S.boon.k].name} ${Math.floor(S.boon.t / 60)}:${String(Math.floor(S.boon.t % 60)).padStart(2, '0')}</em>` : ''}`, 'innerHTML'); const B = G.boss; $('#boss').classList.toggle('show', !!(B && B.on)); if (B) { this.set('bossn', B.def.name); this.set('bossf', clamp(B.hp / B.max * 100, 0, 100).toFixed(1) + '%', 'width'); }
     const pr = $('#prompt'), n = G.mode === 'play' && G.near; pr.style.display = n ? 'block' : 'none'; if (n) { this.set('ptxt', n.txt); pr.style.transform = `translate(-50%,-100%) translate(${(n.x - G.cam.x) * G.scale}px,${(n.y - n.h - G.cam.y) * G.scale}px)`; }
     // 손등 모양 기름 표시
