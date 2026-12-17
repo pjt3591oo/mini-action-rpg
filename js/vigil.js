@@ -10,7 +10,7 @@ const HOLD_R = 74;
 const VIG = {
   // 같은 등은 다시 해도 같은 방식이다. 해가 바뀌면 달라진다
   kind(l) {
-    if (!lampCount() && !yearOf() || l.secret) return 'wave'; const z = G.map.id, r = mulberry(MAPS[z].seed + 7 + yearOf() * 131), L = Object.keys(VIGS);
+    if (!lampCount() && !yearOf() || l.secret) return 'wave'; const z = G.map.id, r = mulberry(LAND.base[z].seed + 7 + yearOf() * 131), L = Object.keys(VIGS);
     for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L[(+l.id.slice(-1) - 1) % 4];
   },
   start(l) {

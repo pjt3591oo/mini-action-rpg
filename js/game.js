@@ -4,7 +4,7 @@ const SAVE_KEY = 'deungjigi.save.v1', OPT_KEY = 'deungjigi.opt';
 const newSave = () => ({
   v: 1, sv: 2, lvl: 1, xp: 0, pend: 0, gold: 20, shard: 0, hp: 100, oil: 100, pot: 3, flask: 1,
   weapon: '#1', eq: [], bag: [{ id: '#1', kind: 'w', base: 'poker', r: 1, lv: 0, af: rollAffix('w', 1, .85) }], uid: 1, dry: 0, shop: null, perks: {}, forge: 0, flames: ['ember'], flame: 0, job: null,
-  lamps: {}, chests: {}, bosses: {}, pages: {}, quests: {}, flags: {}, seen: {}, broken: {},
+  lamps: {}, chests: {}, bosses: {}, pages: {}, quests: {}, flags: {}, seen: {}, broken: {}, land: randi(1, 2147483646), out: 0,
   tier: {}, caves: {}, saved: {}, wanted: { id: null, done: {}, hit: null }, well: 0, potLv: 0, tips: {}, fails: {}, wounds: {}, ev: {}, evBag: [], evLast: null, evN: 0, souls: 0, boon: null,
   kills: 0, deaths: 0, time: 0, at: { zone: 'hub', lamp: null },
 });
@@ -57,7 +57,7 @@ const GAME = {
   // at: 등 id 또는 [칸x, 칸y]
   enter(zone, at) {
     if (G.map && G.p) { if (!G.map.D.dyn) S.seen[G.map.id] = Array.from(G.map.seen).join(''); sweepGear(); }
-    if (zone === 'cave' || zone === 'deep') { MAPS[zone] = this.floor(); for (const k in S.chests) if (k.startsWith(zone + '.c.')) delete S.chests[k]; } else G.run = null; // 층은 매번 새로 만들어지므로 상자도 새것이다
+    if (zone === 'cave' || zone === 'deep') { MAPS[zone] = this.floor(); for (const k in S.chests) if (k.startsWith(zone + '.c.')) delete S.chests[k]; } else G.run = null; if (zone === 'hub') { if (S.out) { LAND.roll(); S.flags.rolled = 1; } } else if (LAMP_ZONES.includes(zone)) { S.out = 1; LAND.ready(zone); } // 층은 매번 새로 만들어지므로 상자도 새것이다
     const m = G.map = buildMap(zone); let pos = MAPS[zone].start || MAPS[zone].nodes.start.map(Math.round); G.tier = curTier();
     if (Array.isArray(at)) pos = at;
     let x = pos[0] * TS + 8, y = pos[1] * TS + 8;
@@ -65,7 +65,7 @@ const GAME = {
     G.p = { x, y, vx: 0, vy: 0, ix: 0, iy: 0, dir: 'down', flip: false, face: Math.PI / 2, walk: 0, atkT: 0, atkCd: 0, combo: 0, comboT: 0, dashT: 0, dashCd: 0, inv: .8, skillCd: 0, hurtT: 0, focus: 0, slowT: 0, r: 5, buf: 0, revived: G.p ? G.p.revived : false, lampT: 0 };
     calcStats();
     G.ents = []; G.shots = []; G.haz = []; G.parts = []; G.drops = []; G.nums = []; G.fx = []; G.boss = null; G.bossEnt = null; G.near = null; G.snuff = 0; G.slow = 0; G.stop = 0; G.timers = []; G.wx = 0; G.gust = null; G.toll = 0; G.prizeOpen = false; G.nav = null; G.vig = null; G.ev = null;
-    for (const s of m.spawns) { const e = makeEnemy(s.type, s.x, s.y, s.elite || night('fierce') && Math.random() < .14, s.mod); e.guard = s.guard; G.ents.push(e); }
+    for (const s of m.spawns) { if (!s.guard && hyp(s.x - x, s.y - y) < 84) continue; const e = makeEnemy(s.type, s.x, s.y, s.elite || night('fierce') && Math.random() < .14, s.mod); e.guard = s.guard; G.ents.push(e); }
     if (S.wanted.id === zone && !S.wanted.hit) { const [name, type, mod] = WANTED[zone], n = m.D.nodes[m.D.big[2]], e = makeEnemy(type, n[0] * TS + 8, n[1] * TS + 8, true, mod); e.hp = e.max = e.max * 2.6; e.r *= 1.35; e.name = name; e.wanted = zone; e.mod = mod; e.ward = mod === 'ward'; G.ents.push(e); }
     m.pots.forEach(p => G.ents.push({ type: 'pot', prop: 1, x: p.x, y: p.y, r: 6, hp: 1 }));
     if (m.breaks.length && !S.broken[zone]) m.breaks.forEach(([cx, cy]) => { m.solid[cy * m.w + cx] = 1; G.ents.push({ type: 'wall', prop: 1, x: cx * TS + 8, y: cy * TS + 14, r: 10, hp: 1, cx, cy }); });
@@ -142,10 +142,12 @@ const GAME = {
   die() {
     if (G.mode !== 'play') return; const p = G.p;
     if (p.st.revive && !p.revived) { p.revived = true; S.hp = Math.round(p.st.maxhp * .5); p.inv = 2; SND.play('lamp'); UI.toast('이름표가 당신을 불러 세웠다'); G.fx.push({ k: 'flash', x: p.x, y: p.y - 8, t: 0, max: .8, r: 140, c: '255,220,160' }); return; }
-    const dream = G.run && G.run.kind === 'dream'; if (G.boss) { const k = G.boss.type; S.fails[k] = (S.fails[k] || 0) + 1; if (S.fails[k] === 2) UI.tip('stuck'); if (dream) S.fails[k]--; addWound(G.boss); if (G.kit) { S.pot = Math.max(S.pot, G.kit[0]); S.flask = Math.max(S.flask, G.kit[1]); } }
+    const dream = G.run && G.run.kind === 'dream'; if (G.boss) { const k = G.boss.type; S.fails[k] = (S.fails[k] || 0) + 1; if (S.fails[k] === 2) UI.tip('stuck'); if (dream) S.fails[k]--; addWound(G.boss); if (G.kit) { S.pot = Math.max(S.pot, G.kit[0]); S.flask = Math.max(S.flask, G.kit[1]); } const l = !G.map.D.dyn && this.nearLamp(); if (l) S.at = { zone: G.map.id, lamp: l.id }; }
     S.hp = 0; S.deaths++; S.boon = null; const lost = G.boss ? 0 : Math.floor(S.gold * .1); S.gold -= lost; const hint = G.boss && !dream ? deathHints(G.boss) : dream ? [['꿈이었다. 잃은 것은 없다.', 0]] : null; G.mode = 'dead'; SND.play('dead'); burst(p.x, p.y - 8, 30, '#7fa4d4', 60);
     UI.dead(lost, () => { S.hp = 1; this.enter(S.at.zone, S.at.lamp); S.hp = G.p.st.maxhp; S.oil = G.p.st.maxoil; G.p.revived = false; this.save(); G.mode = 'play'; }, hint, () => { S.hp = 1; this.enter('hub'); this.rest(null); G.mode = 'play'; });
   },
+  // 보스의 방까지 걷는 길이 가장 짧은 켠 등. 지고 나서 먼 길을 다시 걷지 않게 한다
+  nearLamp() { const m = G.map; this.gate(false, true); G.nav = null; const d = navTo(m.arena.x, m.arena.y).d, L = m.lamps.filter(l => S.lamps[l.id]).map(l => [d[((l.y + 14) >> 4) * m.w + (l.x >> 4)], l]).filter(v => v[0] >= 0).sort((a, b) => a[0] - b[0]); G.nav = null; return L.length ? L[0][1] : null; },
   bossStart(b) {
     G.boss = b; G.kit = [S.pot, S.flask]; G.gust = null; G.toll = 0; this.gate(!G.map.D.open); const t = BOSS_TALK[b.type], dr = G.run && G.run.kind === 'dream', go = () => { BOOK.begin(b); b.on = true; b.t = 1; SND.play('roar'); SND.music(b.type === 'master' || b.type === 'night' ? 'last' : b.def.mid ? 'mid' : 'boss'); UI.banner(b.def.name, b.def.title); };
     if (dr) go(); else if (S.flags['met_' + b.type] && yearOf() && AGAIN[b.type] && S.flags['again_' + b.type] !== S.year) { S.flags['again_' + b.type] = S.year; UI.dialog(t.who || '', [AGAIN[b.type]], go, b.type); } else if (S.flags['met_' + b.type]) go(); else { S.flags['met_' + b.type] = 1; UI.dialog(t.who || '', t.pre, go, b.type); }
@@ -426,6 +428,8 @@ function updWorld(dt) {
   }
   // 보스 방
   const b = G.bossEnt; if (b && m.arena && !G.boss && !(S.bosses[m.id] && !m.D.dyn) && !m.gateClosed && b.hp > 0 && !G.fadeTo && nodeDist(m.arena.n, p.x / TS - .5, p.y / TS - .5) < -1) GAME.bossStart(b);
+  // 싸우는 중에 문밖으로 나가게 되면 안으로 되돌린다. 문이 닫혀 있어 걸어서는 못 들어온다
+  if (G.boss && m.gateClosed && nodeDist(m.arena.n, p.x / TS - .5, p.y / TS - .5) > 3) { const n = m.arena.n; GAME.poof(p.x, p.y); p.x = m.arena.x; p.y = m.arena.y + (n[3] || n[2]) * .6 * TS; p.vx = p.vy = p.ix = p.iy = 0; p.inv = Math.max(p.inv, .8); GAME.poof(p.x, p.y); }
   if (G.lvT > 0) G.lvT -= dt; else if (S.pend > 0 && !G.boss && p.hurtT <= 0 && !G.fadeTo) UI.openLevel();
   // 날씨: 사막의 바람과 도시의 통금 종
   if (m.T.wx && !G.boss && G.mode === 'play') {

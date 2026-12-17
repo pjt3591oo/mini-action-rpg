@@ -216,7 +216,7 @@ const UI = {
   tab_quest(c) {
     const [t, d] = mainGoal(), add = (n, x, s) => c.append(el('div', 'quest' + (s ? ' done' : ''), `<b>${n}</b><span>${x}</span>`)), q = S.quests, W = S.wanted; add(t, d); if (yearOf()) add(`${yearName(S.year)} · ${NIGHTS[S.night].name}`, `${NIGHTS[S.night].good} · ${NIGHTS[S.night].bad}`);
     if (q.hunt) { const H = HUNTS[q.hunt.lv || 0]; add('화로를 위하여', H ? q.hunt.n >= H[0] ? '쇠돌에게 돌아가자' : `그림자를 물리친다 (${q.hunt.n}/${H[0]})` : '쇠돌이 더 부탁할 것이 없다고 한다', !H); }
-    if (q.cat && !q.cat.done) add('깜장이를 찾아서', q.cat.found ? '보리에게 알려 주자' : '속삭이는 숲의 북쪽 끝에서 고양이를 찾는다');
+    if (q.cat && !q.cat.done) add('깜장이를 찾아서', q.cat.found ? '보리에게 알려 주자' : '속삭이는 숲에서 고양이를 찾는다. 지도에 표시되어 있다');
     if (W.id || W.hit) add('현상수배', W.hit ? '가람에게 돌아가자' : `${WANTED[W.id][0]} · ${ZONES[W.id].name}에 있다`);
     if (q.pages) { const g = [3, 9, 18][q.pages.lv || 0]; add('지워진 이름들', g ? pageCount() >= g ? '서연에게 가져가자' : `낱장을 읽는다 (${pageCount()}/${g}). 지도마다 한 장씩 있다` : '열여덟 이름을 모두 읽었다', !g); }
     add('작은 등', `켠 등 ${lampCount()}/72 · 큰등의 다른 쓰임에는 ${LAMP_GOAL}개가 필요하다`, lampCount() === 72);
@@ -256,6 +256,7 @@ const UI = {
     for (const w of m.ways) if ((!w.show || w.show()) && see(w.x / 16, w.y / 16)) dot(w.x / 16, w.y / 16, '#7af0d0', s); for (const l of m.candles) if (see(l.x / 16, l.y / 16)) dot(l.x / 16, l.y / 16, l.on ? '#ffc05a' : '#7078c0', s);
     for (const n of m.npcs) if (npcOn(n) && see(n.x / 16, n.y / 16)) dot(n.x / 16, n.y / 16, npcMark(n) ? '#ffe14a' : '#8fe07a', s - 1);
     if (G.ev && !G.ev.over && !G.ev.st) dot(G.ev.x / 16, G.ev.y / 16, '#8fe8ff', s);
+    if (m.cat && S.quests.cat && !S.quests.cat.found) dot(m.cat.x / 16, m.cat.y / 16, '#ff9ad0', s);
     const wt = G.ents.find(e => e.wanted), T = mainGoal()[2]; if (wt) dot(wt.x / 16, wt.y / 16, '#ff5a4a', s); if (T && (G.t * 2 | 0) & 1) dot(T[0] / 16, T[1] / 16, '#ffe14a', s);
     dot(G.p.x / 16, G.p.y / 16, '#ffffff', s); return c;
   },

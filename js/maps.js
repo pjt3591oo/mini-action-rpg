@@ -128,8 +128,9 @@ function makeFloor(o) {
   // 4x3 칸을 걸어 다니며 방을 놓는다
   const at = {}, want = 7 + Math.floor(rnd() * 3), cells = []; let cx = Math.floor(rnd() * 4), cy = Math.floor(rnd() * 3);
   const put = (x, y) => { const k = x + ',' + y; if (!at[k]) { at[k] = 'n' + cells.length; cells.push([x, y]); D.nodes[at[k]] = [8 + x * 14 + (rnd() - .5) * 4, 8 + y * 15 + (rnd() - .5) * 3, 3.6 + rnd() * 1.9]; } return at[k]; };
-  put(cx, cy); let guard = 0;
-  while (cells.length < want && guard++ < 200) { const [x, y] = cells[Math.floor(rnd() * cells.length)], [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rnd() * 4)], X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X > 3 || Y > 2 || at[X + ',' + Y]) continue; const a = at[x + ',' + y]; D.links.push([a, put(X, Y), 1.2]); }
+  // 층마다 자라는 모양이 다르다: 고르게 퍼지거나, 뱀처럼 길거나, 가운데서 갈라진다
+  const grow = Math.floor(rnd() * 3); put(cx, cy); let guard = 0;
+  while (cells.length < want && guard++ < 200) { const [x, y] = cells[rnd() < .75 && grow ? (grow === 1 ? cells.length - 1 : Math.min(1, cells.length - 1)) : Math.floor(rnd() * cells.length)], [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rnd() * 4)], X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X > 3 || Y > 2 || at[X + ',' + Y]) continue; const a = at[x + ',' + y]; D.links.push([a, put(X, Y), 1.2]); }
   const adj = {}; for (const [a, b] of D.links) { (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); }
   const dist = { n0: 0 }, q = ['n0']; while (q.length) { const a = q.shift(); for (const b of adj[a] || []) if (!(b in dist)) { dist[b] = dist[a] + 1; q.push(b); } }
   const far = Object.keys(dist).sort((a, b) => dist[b] - dist[a]), end = far[0], rest = far.slice(1, -1);
@@ -140,6 +141,7 @@ function makeFloor(o) {
   if (!o.last) D.seals = rest.slice(0, 2); D.goal = o.last ? 'prize' : 'seal';
   D.big = Object.keys(D.nodes).filter(k => k[0] === 'n'); D.spawn = autoSpawn(D, 'cave', o.mob, .8 + Math.min(.35, o.tier * .03));
   const ck = D.big[Math.floor(rnd() * D.big.length)]; D.chests = rnd() < .55 ? { [ck]: rnd() < .4 ? { gold: 30, pot: 1 } : rnd() < .6 ? { gold: 60 } : { gold: 20, shard: 1 } } : {};
+  D.pcg = 1; D.lobes = []; D.clumps = []; LAND.texture(D, rnd);
   if (o.last) D.spawn.prize = [pick2(o.mob, rnd) + '*', 2, pick2(o.mob, rnd), 2]; else DELVE.dress(D, o, rest, rnd);
   return D;
 }

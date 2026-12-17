@@ -84,15 +84,16 @@ function slam(p, st, n) {
   for (const e of G.ents) if (e.hp > 0 && !e.gone && hyp(e.x - p.x, e.y - p.y) < r + e.r) { hitEnemy(e, jobUnit() * m, Math.atan2(e.y - p.y, e.x - p.x), { tech: 1, kb: 200 }); if (!e.prop && !e.def.boss && e.hp > 0) e.stag = Math.max(e.stag || 0, .7); }
   if (st.torch) { p.rush = Math.max(p.rush || 0, 5); p.blaze = 5; burst(p.x, p.y - 8, 26, '#ff8a3a', 90, 1); }
 }
-const clearLine = (a, b) => { const n = Math.ceil(hyp(b.x - a.x, b.y - a.y) / 6); for (let i = 1; i < n; i++) if (solidAt(lerp(a.x, b.x, i / n), lerp(a.y, b.y, i / n), true)) return false; return true; };
+// walk: 허공도 막힌 것으로 본다. 몸이 건너가는 기술에 쓴다
+const clearLine = (a, b, walk) => { const n = Math.ceil(hyp(b.x - a.x, b.y - a.y) / 6); for (let i = 1; i < n; i++) if (solidAt(lerp(a.x, b.x, i / n), lerp(a.y, b.y, i / n), !walk)) return false; return true; };
 // 적의 등 뒤. 설 자리가 없으면 옆으로 돌려 가며 찾는다. 벽 너머로는 가지 않는다
 function behind(p, e) {
   const a0 = Math.atan2(e.y - p.y, e.x - p.x), r = Math.min(e.r, 12) + 11;
-  for (const o of [0, .7, -.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) { const q = { x: e.x + Math.cos(a0 + o) * r, y: e.y + Math.sin(a0 + o) * r }; if (![[-5, -3], [5, -3], [-5, 3], [5, 3]].some(([i, j]) => solidAt(q.x + i, q.y + j)) && clearLine(e, q)) return q; } return null;
+  for (const o of [0, .7, -.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) { const q = { x: e.x + Math.cos(a0 + o) * r, y: e.y + Math.sin(a0 + o) * r }; if (![[-5, -3], [5, -3], [-5, 3], [5, 3]].some(([i, j]) => solidAt(q.x + i, q.y + j)) && clearLine(e, q, 1)) return q; } return null;
 }
 function nextFoe(p, len, skip) {
   const a = aim(); let b = null, bd = 1e9;
-  for (const e of jobFoes()) { const d = hyp(e.x - p.x, e.y - p.y); if (d - e.r > len || skip && skip.has(e) || !clearLine(p, e)) continue; const v = d + (skip ? 0 : Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) * 22); if (v < bd) { bd = v; b = e; } } return b;
+  for (const e of jobFoes()) { const d = hyp(e.x - p.x, e.y - p.y); if (d - e.r > len || skip && skip.has(e) || !clearLine(p, e, 1)) continue; const v = d + (skip ? 0 : Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) * 22); if (v < bd) { bd = v; b = e; } } return b;
 }
 function leap(p, e, m) {
   const q = behind(p, e); for (let i = 0; i < 4; i++) G.fx.push({ k: 'ghost', x: lerp(p.x, q ? q.x : p.x, i / 4), y: lerp(p.y, q ? q.y : p.y, i / 4), dir: p.dir, flip: p.flip, f: i & 3, t: 0, max: .22 + i * .04 });

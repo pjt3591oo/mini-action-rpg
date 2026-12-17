@@ -13,7 +13,7 @@ const GUIDE = {
       fight: foe.length > 0, dash: S.tips.fight && foe.some(e => e.s === 'wind' || e.s === 'hop') && S.kills > 1, potion: S.hp < st.maxhp * .45 && S.pot > 0, lamp: m.lamps.some(l => !S.lamps[l.id] && near(l.x, l.y, 90)),
       tech: S.kills >= 12 && foe.length > 0, skill: S.kills >= 5 && S.oil > 30 && foe.length > 0, oil: S.oil < st.maxoil * .6 && !G.safe, gear: S.bag.length > 1, job: S.job && S.kills >= 8 && foe.length > 0, char: S.lvl >= 3 && G.safe, shard: m.id === 'hub' && S.shard > 0, swap: S.flames.length > 1 && foe.length > 0,
       gate: m.gateClosed && m.gate.some(([x, y]) => near(x * TS + 8, y * TS + 8, 60)), wall: G.ents.some(e => e.type === 'wall' && near(e.x, e.y, 60)), elite: foe.some(e => e.elite), ward: foe.some(e => e.ward), reflect: S.kills > 10 && G.shots.some(s => !s.me && near(s.x, s.y, 90)),
-      cave: way('cave'), well: way('well'), seal: m.D.dyn && m.candles.length > 0, gust: !!G.gust, toll: G.toll > 0, roads: m.id === 'hub' && REGIONS.filter(unlocked).length > 1 && seeds() > 0, wanted: S.wanted.id === m.id && !S.wanted.hit,
+      cave: way('cave'), well: way('well'), seal: m.D.dyn && m.candles.length > 0, gust: !!G.gust, toll: G.toll > 0, roads: m.id === 'hub' && REGIONS.filter(unlocked).length > 1 && seeds() > 0, wanted: S.wanted.id === m.id && !S.wanted.hit, land: S.flags.rolled && m.D.pcg && !m.D.dyn,
     };
     if (sp && tileAt(p.x, p.y) === 3 && !st.boots) on[sp.k] = 1;
     for (const k in on) if (on[k] && !S.tips[k]) UI.tip(k);

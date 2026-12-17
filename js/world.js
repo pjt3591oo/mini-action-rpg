@@ -1,16 +1,19 @@
 'use strict';
-// 지도: 손으로 배치한 방(노드)과 길을 바탕으로 지형을 깎아 만든다. 시드가 고정이라 매번 같은 지도가 나온다.
+// 지도: 방(노드)과 길을 바탕으로 지형을 깎아 만든다. 방과 길은 land.js가 매번 새로 짠다. 같은 시드에서는 같은 지도가 나온다.
 // 노드 경계까지의 거리 (음수면 안쪽)
 function nodeDist(n, x, y) { return n.length === 4 ? Math.max(Math.abs(x - n[0]) - n[2], Math.abs(y - n[1]) - n[3]) : hyp(x - n[0], y - n[1]) - n[2]; }
 
 // 지형만 계산한다 (DOM 불필요, 테스트에서도 사용)
-function carve(id) {
-  const D = MAPS[id], { w, h, seed } = D, t = new Uint8Array(w * h), rnd = mulberry(seed), lib = D.style === 'library';
+function carve(id, D = MAPS[id]) {
+  const { w, h, seed } = D, t = new Uint8Array(w * h), rnd = mulberry(seed), lib = D.style === 'library';
   const set = (x, y, v) => { if (x > 1 && y > 1 && x < w - 2 && y < h - 2) { const i = y * w + x; if (!(t[i] === 2 && v === 1)) t[i] = v; } };
   for (const k in D.nodes) {
     const n = D.nodes[k];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = nodeDist(n, x, y); if (lib ? d <= 0 : d < (vnoise(x / 2.5, y / 2.5, seed) - .4) * 1.8) set(x, y, 1); }
+    const rx = n[2] + 2, ry = (n[3] || n[2]) + 2;
+    for (let y = Math.max(0, Math.floor(n[1] - ry)); y < Math.min(h, n[1] + ry + 1); y++) for (let x = Math.max(0, Math.floor(n[0] - rx)); x < Math.min(w, n[0] + rx + 1); x++) { const d = nodeDist(n, x, y); if (lib ? d <= 0 : d < (vnoise(x / 2.5, y / 2.5, seed) - .4) * 1.8) set(x, y, 1); }
   }
+  // 무너진 둘레와 방 안의 무더기 (land.js)
+  const blob = (L, v, k) => { for (const [X, Y, r] of L || []) for (let y = Math.floor(Y - r - 1); y <= Y + r + 1; y++) for (let x = Math.floor(X - r - 1); x <= X + r + 1; x++) if (hyp(x - X, y - Y) < r + (vnoise(x / 2, y / 2, seed + 31) - .5) * k) set(x, y, v); }; blob(D.lobes, 1, 1.6); blob(D.clumps, 0, .8); for (const [x0, y0, x1, y1] of D.cuts || []) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, 0);
   const secrets = [];
   for (const [a, b, rad, sec] of D.links) {
     const A = D.nodes[a], B = D.nodes[b], pts = [];
@@ -18,8 +21,8 @@ function carve(id) {
       const len = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]);
       for (let i = 0; i <= len; i++) { const dx = Math.min(i, Math.abs(B[0] - A[0])), dy = i - dx; pts.push([A[0] + Math.sign(B[0] - A[0]) * dx, A[1] + Math.sign(B[1] - A[1]) * dy]); }
     } else {
-      const L = hyp(B[0] - A[0], B[1] - A[1]), bend = D.style === 'spire' ? 0 : (rnd() - .5) * L * .35, nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L;
-      for (let i = 0; i <= L * 2; i++) { const u = i / (L * 2), o = Math.sin(u * Math.PI) * bend; pts.push([lerp(A[0], B[0], u) + nx * o, lerp(A[1], B[1], u) + ny * o]); }
+      const L = hyp(B[0] - A[0], B[1] - A[1]), bend = D.style === 'spire' ? 0 : (rnd() - .5) * L * (D.pcg ? .26 : .35), wob = D.pcg && D.style !== 'spire' ? Math.min(1.5, L * .05) : 0, ph = wob ? rnd() * 6 : 0, nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L;
+      for (let i = 0; i <= L * 2; i++) { const u = i / (L * 2), o = Math.sin(u * Math.PI) * (bend + Math.sin(u * 9 + ph) * wob); pts.push([lerp(A[0], B[0], u) + nx * o, lerp(A[1], B[1], u) + ny * o]); }
     }
     for (const [x, y] of pts) for (let yy = Math.floor(y - rad - 1); yy <= y + rad + 1; yy++) for (let xx = Math.floor(x - rad - 1); xx <= x + rad + 1; xx++) {
       const d = hyp(xx - x, yy - y);
@@ -34,14 +37,14 @@ function carve(id) {
   // 숨은 길: 부서지는 벽으로 막는다
   const breaks = [];
   for (const s of secrets) {
-    const out = s.pts.filter(([x, y]) => nodeDist(s.a, x, y) > 1.6 && nodeDist(s.b, x, y) > 1.6), [mx, my] = out[Math.floor(out.length * .3)];
+    const out = s.pts.filter(([x, y]) => nodeDist(s.a, x, y) > 1.6 && nodeDist(s.b, x, y) > 1.6); if (!out.length) continue; const [mx, my] = out[Math.floor(out.length * .3)];
     const i = s.pts.findIndex(p => p[0] === mx && p[1] === my), q = s.pts[Math.min(i + 2, s.pts.length - 1)], L = hyp(q[0] - mx, q[1] - my) || 1, ux = (q[0] - mx) / L, uy = (q[1] - my) / L;
     for (let y = Math.floor(my - 4); y <= my + 4; y++) for (let x = Math.floor(mx - 4); x <= mx + 4; x++) { const al = (x - mx) * ux + (y - my) * uy; if (walk(x, y) && Math.abs(al) <= .75) breaks.push([x, y]); }
   }
   // 특수 바닥(3): 물, 얼음, 달군 바닥. 길 한가운데와 중요한 자리는 비워 둔다
   const T = themeOf(id); if (T.sp) {
     const keep = Object.entries(D.nodes).filter(([k]) => /^(start|lamp|npc|cave|page|stairs|prize)/.test(k)).map(([, n]) => n).concat((D.seals || []).map(k => D.nodes[k]));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (t[y * w + x] === 1 && vnoise(x / 4, y / 4, seed + 77) > T.sp.at && !(D.boss && nodeDist(D.nodes.boss, x, y) < 3.4) && !keep.some(n => hyp(x - n[0], y - n[1]) < 3.2)) t[y * w + x] = 3;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (t[y * w + x] === 1 && vnoise(x / 4, y / 4, seed + 77) > T.sp.at + (D.wet || 0) && !(D.boss && nodeDist(D.nodes.boss, x, y) < 3.4) && !keep.some(n => hyp(x - n[0], y - n[1]) < 3.2)) t[y * w + x] = 3;
   }
   return { id, D, T, w, h, t, gate, breaks };
 }
@@ -125,7 +128,7 @@ function paintGround(m) {
 const _maps = {};
 function buildMap(id) {
   const m = carve(id), { D, T, w, h, t } = m, rnd = mulberry(D.seed + 99);
-  if (D.dyn) m.ground = paintGround(m); else { m.ground = _maps[id] || paintGround(m); delete _maps[id]; _maps[id] = m.ground; const ks = Object.keys(_maps); if (ks.length > 5) delete _maps[ks[0]]; }
+  if (D.dyn) m.ground = paintGround(m); else { const gk = id + D.seed; m.ground = _maps[gk] || paintGround(m); delete _maps[gk]; _maps[gk] = m.ground; const ks = Object.keys(_maps); if (ks.length > 5) delete _maps[ks[0]]; }
   m.solid = new Uint8Array(w * h); // 0 통과, 1 벽, 2 허공(투사체는 통과)
   for (let i = 0; i < w * h; i++) m.solid[i] = t[i] ? 0 : D.style === 'spire' ? 2 : 1;
   m.props = []; m.lamps = []; m.chests = []; m.npcs = []; m.notes = []; m.lights = []; m.pots = []; m.spawns = []; m.exits = D.exits || []; m.ways = []; m.candles = []; m.foes = () => G.ents.some(e => e.guard && e.hp > 0);
@@ -179,6 +182,8 @@ function buildMap(id) {
   m.props.sort((a, b) => a.y - b.y);
   m.seen = new Uint8Array(w * h);
   const ex = S && !D.dyn && S.seen[id]; if (ex && ex.length === w * h) for (let i = 0; i < ex.length; i++) m.seen[i] = ex.charCodeAt(i) - 48;
+  // 켠 등 둘레는 땅이 바뀌어도 지도에 보인다
+  if (S && D.pcg) for (const l of m.lamps) if (S.lamps[l.id]) { const X = l.x >> 4, Y = l.y >> 4; for (let y = Math.max(0, Y - 7); y <= Math.min(h - 1, Y + 7); y++) for (let x = Math.max(0, X - 8); x <= Math.min(w - 1, X + 8); x++) if (hyp(x - X, y - Y) < 7.5) m.seen[y * w + x] = 1; }
   return m;
 }
 
