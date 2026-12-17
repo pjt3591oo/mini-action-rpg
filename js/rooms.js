@@ -4,7 +4,7 @@
 const ROOMS = {
   greed:  { name: '욕심쟁이 상자', desc: '더 열수록 좋은 것이 나온다. 언제 터질지 모른다', c: '190,120,220', w: 5 },
   spike:  { name: '가시 방', desc: '상자 곁에서 버티면 자물쇠가 풀린다. 가시를 피하자', c: '200,110,90', w: 5 },
-  den:    { name: '잠든 소굴', desc: '무리가 자고 있다. 모두 물리치면 상자가 열린다', c: '150,70,110', w: 5 },
+  den:    { name: '잠든 소굴', desc: '무리와 우두머리를 모두 물리치면 상자가 열린다', c: '150,70,110', w: 5 },
   candle: { name: '촛대 방', desc: '첫 불이 꺼지기 전에 촛불 넷을 모두 켜자', c: '220,170,100', w: 5 },
   spring: { name: '별빛 샘', desc: '마시거나, 병에 담아 갈 수 있다', c: '100,170,230', w: 3 },
   mural:  { name: '지워진 벽화', desc: '누군가 벽에 남긴 이야기가 있다', c: '150,150,200', w: 3 },
@@ -20,6 +20,8 @@ const MURALS = {
   city: ['얼굴 없는 사람들이 잔치를 한다. 상에는 이름표만 놓여 있다.', '빈자리 하나에 새로 깎은 이름표가 있다. 아직 아무것도 적혀 있지 않다.'],
   spire: ['등지기 한 사람이 큰등 앞에 서 있다. 손에는 불이 아니라 덮개를 들었다.', '그 뒤에 작은 아이가 그려져 있다. 아이만 색이 그대로 남아 있다.'],
 };
+// 소굴의 세기. n 무리 크기, hp와 dmg 몸과 힘의 배수, boss 우두머리가 나오는지
+const DEN = { n: 5.5, hp: 1.25, dmg: 1.25, boss: 1 };
 const GREED = [0, 20, 35, 50, 65]; // 몇 번째로 열 때 터질 확률(%)
 const ROOM = {
   // 이번 지도에 붙일 방. 같은 종류는 한 지도에 한 번만 나온다. 마을에 한 번 돌아온 뒤부터 나타난다
@@ -36,8 +38,8 @@ const ROOM = {
       if (t === 'candle') { o.cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: o.x + a * rx * q, y: o.y + b * ry * q + 4, on: done })); o.T = 1.2 + (4 * rx * q + 2 * ry * q) / 92 * 1.3; }
       if (t === 'spike') { o.w = 0; o.q = 0; o.pk = 0; o.sh = 0; }
       if (t === 'den' && !done) {
-        const mob = REG[r].mob.filter(k => EN[k].spd && k !== 'worm'); o.foes = []; const put = (k, el) => { let x = o.x, y = o.y + 18; for (let j = 0; j < 30; j++) { const a = rand(TAU), u = rand(.35, .9), X = o.x + Math.cos(a) * rx * u, Y = o.y + Math.sin(a) * ry * u; if (!solidAt(X - 6, Y) && !solidAt(X + 6, Y) && o.foes.every(f => hyp(f.x - X, f.y - Y) > 16)) { x = X; y = Y; break; } } const e = makeEnemy(k, x, y, el); e.den = 1; G.ents.push(e); o.foes.push(e); };
-        put(pick(mob), true); if (G.tier >= 4) put(pick(mob), true); let b = 5 + Math.min(4, G.tier * .6); while (b > 0) { const k = pick(mob); put(k, false); b -= HEAVY[k] || 1; }
+        const mob = REG[r].mob.filter(k => EN[k].spd && k !== 'worm'); o.foes = []; const put = (k, el) => { let x = o.x, y = o.y + 18; for (let j = 0; j < 30; j++) { const a = rand(TAU), u = rand(.35, .9), X = o.x + Math.cos(a) * rx * u, Y = o.y + Math.sin(a) * ry * u; if (!solidAt(X - 6, Y) && !solidAt(X + 6, Y) && o.foes.every(f => hyp(f.x - X, f.y - Y) > 16)) { x = X; y = Y; break; } } const e = this.denFoe(k, x, y, el); G.ents.push(e); o.foes.push(e); };
+        put(pick(mob), true); if (G.tier >= 4) put(pick(mob), true); let b = DEN.n + Math.min(4, G.tier * .6); while (b > 0) { const k = pick(mob); put(k, false); b -= HEAVY[k] || 1; }
       }
     });
   },
@@ -71,9 +73,16 @@ const ROOM = {
     if (o.w >= .8 && o.w < 1.1 && this.hot(o, p.x >> 4, p.y >> 4) && p.inv <= 0) { const hp = S.hp; hurt(7 * TIER.dmg(G.tier), p.x, p.y + 6); if (S.hp < hp) o.q = Math.max(0, o.q - 1.5); if (G.mode !== 'play') return; }
     if (hyp(p.x - o.x, p.y - o.y) < 44) { const q = o.q; o.q += dt; if (Math.floor(q) !== Math.floor(o.q)) SND.play('tip', { g: .6 }); if (o.q >= 7) { this.end(o); SND.play('chest'); burst(o.x, o.y - 8, 26, '#ffe9a0', 80, 1); this.pay(o, 70, 1, 'chest'); } } else o.q = Math.max(0, o.q - dt * .4);
   },
-  // ── 잠든 소굴 ──
+  // ── 잠든 소굴: 절반이 쓰러지면 우두머리가 나온다 ──
+  denFoe(k, x, y, el, hp = 1) { const e = makeEnemy(k, x, y, el); e.hp = e.max = Math.round(e.max * DEN.hp * hp); e.dmg *= DEN.dmg; e.den = 1; return e; },
+  denBoss(o) {
+    o.boss = 1; const mob = REG[regOf(G.map.id)].mob.filter(k => EN[k].spd && k !== 'worm'), big = mob.slice().sort((a, b) => (HEAVY[b] || 1) - (HEAVY[a] || 1))[0];
+    for (let n = 0; n < (G.tier >= 2 ? 3 : 1); n++) { const at = GAME.vigSpot(o, 30, 80, 10, 30) || [o.x, o.y + 20], e = this.denFoe(n ? pick(mob) : big, at[0], at[1], !n, n ? 1 : 1.2 + Math.min(.5, G.tier * .1)); e.awake = true; e.hx = o.x; e.hy = o.y + 20; e.t = rand(.8, 1.2); G.ents.push(e); o.foes.push(e); GAME.poof(at[0], at[1]); }
+    SND.play('roar', { g: .6, k: 1.2 }); shake(4); UI.banner('우두머리가 깨어났다', '이놈까지 쓰러뜨려야 상자가 열린다');
+  },
   den(o) {
     if (o.done) return; const L = o.foes.filter(e => e.hp > 0); if (o.foes.some(e => e.awake) && !o.woke) { o.woke = 1; SND.play('notice'); } for (const e of L) if (o.woke && !e.awake && hyp(e.x - G.p.x, e.y - G.p.y) < 240) e.awake = true;
+    if (DEN.boss && !o.boss && o.woke && L.length <= o.foes.length / 2) return this.denBoss(o);
     if (o.woke && L.length && L.every(e => !e.awake)) o.woke = 0; if (!L.length && !o.open) { o.open = 1; SND.play('gate'); burst(o.x, o.y - 10, 24, '#ffe9a0', 80, 1); UI.toast('소굴이 조용해졌다. 상자가 열린다'); }
   },
   // ── 촛대 방 ──
@@ -98,7 +107,7 @@ const ROOM = {
   near(c) {
     if (G.vig) return; for (const o of G.rooms || []) {
       if (o.done) continue; if (o.t === 'greed') c(o.x, o.y, { txt: o.k ? '한 번 더 열기' : '열기', rad: 34, h: 28, f: () => this.greed(o) }); if (o.t === 'spring') c(o.x, o.y, { txt: '손 담그기', rad: 34, h: 20, f: () => this.spring(o) }); if (o.t === 'mural') c(o.x, o.y, { txt: '벽화 보기', rad: 34, h: 34, f: () => this.mural(o) });
-      if (o.t === 'den') c(o.x, o.y, { txt: o.open ? '열기' : '잠긴 상자', rad: 34, h: 28, f: () => { if (!o.open) { SND.play('no'); return UI.toast('무리를 모두 물리쳐야 열린다'); } this.end(o); SND.play('chest'); burst(o.x, o.y - 10, 30, '#ffe9a0', 90, 1); this.pay(o, 90, 2, 'elite'); } });
+      if (o.t === 'den') c(o.x, o.y, { txt: o.open ? '열기' : '잠긴 상자', rad: 34, h: 28, f: () => { if (!o.open) { SND.play('no'); return UI.toast('무리를 모두 물리쳐야 열린다'); } this.end(o); SND.play('chest'); burst(o.x, o.y - 10, 30, '#ffe9a0', 90, 1); this.pay(o, 130, 3, 'elite'); } });
     }
   },
 
