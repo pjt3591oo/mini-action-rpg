@@ -106,7 +106,7 @@ const HEAVY = { knight: 2, bellman: 2.4, shade: 1.6, judge: 2, crab: 1.4, piper:
 function autoSpawn(D, id, mob, dens = 1) {
   const rnd = mulberry(D.seed + 7), sp = {};
   for (const k in D.nodes) {
-    if (['start', 'boss', 'npc', 'stairs', 'prize', 'wellrest'].includes(k)) continue; const n = D.nodes[k], size = n.length === 4 ? Math.sqrt(n[2] * n[3]) : n[2], cnt = {}, side = ['page', 'cave', 'lamp4'].includes(k);
+    if (['start', 'boss', 'npc', 'stairs', 'prize', 'wellrest'].includes(k) || k.startsWith('sp')) continue; const n = D.nodes[k], size = n.length === 4 ? Math.sqrt(n[2] * n[3]) : n[2], cnt = {}, side = ['page', 'cave', 'lamp4'].includes(k);
     if (side && k !== 'cave') { cnt[pick2(mob, rnd) + '*'] = 1; }
     else { let b = (size * 1.2 - .5) * dens * (k.startsWith('lamp') ? .85 : 1); while (b > 0) { const t = pick2(mob, rnd); cnt[t] = (cnt[t] || 0) + 1; b -= HEAVY[t] || 1; } if (D.big && D.big.indexOf(k) === 3) cnt[pick2(mob, rnd) + '*'] = 1; }
     sp[k] = Object.entries(cnt).flat();

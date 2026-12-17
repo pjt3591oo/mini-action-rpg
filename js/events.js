@@ -53,7 +53,7 @@ const EVENT = {
     const m = G.map, p = G.p, keep = G.nav, D = navTo(p.x, p.y).d; G.nav = keep; const far = (l, r) => (l || []).every(v => hyp(v.x - this._x, v.y - this._y) > r);
     for (let i = 0; i < 400; i++) {
       const cx = randi(3, m.w - 4), cy = randi(3, m.h - 4); if (D[cy * m.w + cx] < 8) continue; let ok = true; for (let y = -1; y <= 1 && ok; y++) for (let x = -2; x <= 2; x++) if (m.solid[(cy + y) * m.w + cx + x] || m.t[(cy + y) * m.w + cx + x] === 3) { ok = false; break; } if (!ok) continue;
-      const x = this._x = cx * TS + 8, y = this._y = cy * TS + 8; if (hyp(x - from.x, y - from.y) < min || !far(m.lamps, 90) || !far(m.chests, 50) || !far(m.ways, 80) || !far(m.npcs, 60) || !far(m.notes, 40) || m.cat && !far([m.cat], 40) || m.arena && nodeDist(m.arena.n, cx, cy) < 4 || m.exits.some(e => hyp(e.x * TS - x, e.y * TS - y) < 110)) continue;
+      const x = this._x = cx * TS + 8, y = this._y = cy * TS + 8; if (hyp(x - from.x, y - from.y) < min || !far(m.lamps, 90) || !far(m.chests, 50) || !far(m.ways, 80) || !far(m.npcs, 60) || !far(m.notes, 40) || m.cat && !far([m.cat], 40) || m.arena && nodeDist(m.arena.n, cx, cy) < 4 || G.rooms.some(r => nodeDist(r.n, cx, cy) < 2) || m.exits.some(e => hyp(e.x * TS - x, e.y * TS - y) < 110)) continue;
       return [x, y];
     } return null;
   },

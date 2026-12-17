@@ -19,4 +19,4 @@ function trouble(e) {
   try { while (UI.cur) { UI.cur.root.remove(); UI.cur = null; } UI.queue = []; G.fade = 0; G.fadeTo = null; G.p = null; G.run = null; GAME.enter(S.at.zone, S.at.lamp); S.hp = G.p.st.maxhp; G.mode = 'play'; UI.toast('길이 잠시 흐려졌다. 마지막 등으로 돌아왔다'); } catch (x) { UI.title(); }
 }
 function frame(ts) { const dt = Math.min(.04, (ts - _last) / 1000 || 0); _last = ts; requestAnimationFrame(frame); try { PAD.tick(dt); step(dt); render(); } catch (e) { trouble(e); } }
-addEventListener('load', () => { if (window.__miss) return; try { sessionStorage.removeItem('deungjigi.retry'); } catch (e) { /* 없어도 된다 */ } buildArt(); buildArt2(); buildEventArt(); buildIcons(); initRender(); initInput(cv); UI.loadOpt(); UI.initHud(); PAD.init(); UI.title(); requestAnimationFrame(frame); });
+addEventListener('load', () => { if (window.__miss) return; try { sessionStorage.removeItem('deungjigi.retry'); } catch (e) { /* 없어도 된다 */ } buildArt(); buildArt2(); buildEventArt(); buildRoomArt(); buildIcons(); initRender(); initInput(cv); UI.loadOpt(); UI.initHud(); PAD.init(); UI.title(); requestAnimationFrame(frame); });

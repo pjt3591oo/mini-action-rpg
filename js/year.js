@@ -41,7 +41,7 @@ const YEAR = {
   begin(k) {
     const n = newSave(); (S.years = S.years || []).push({ n: S.night || null, t: Math.round(S.time - (S.yearT || 0)), e: S.flags.ending || null });
     S.caveBest = Math.max(S.caveBest || 0, caveCount()); S.year = yearOf() + 1; S.night = k; S.yearT = S.time;
-    for (const f of ['lamps', 'chests', 'bosses', 'broken', 'tier', 'caves', 'fails', 'wounds', 'ev', 'evBag', 'evLast', 'boon', 'shop', 'wanted']) S[f] = n[f];
+    for (const f of ['lamps', 'chests', 'bosses', 'broken', 'tier', 'caves', 'fails', 'wounds', 'ev', 'evBag', 'evLast', 'boon', 'shop', 'wanted', 'rmN']) S[f] = n[f];
     delete S.seed; LAND.roll(); delete S.flags.ending; S.flags.told = 0; G.ending = null; S.at = { zone: 'hub', lamp: null };
     G.p = null; GAME.enter('hub'); S.hp = G.p.st.maxhp; S.oil = G.p.st.maxoil; G.mode = 'play'; SND.play('bell'); GAME.save();
     UI.story(['아침은 길었다. 씨앗을 뿌리고, 지붕을 고치고, 잊었던 이름을 하나씩 다시 불렀다.', '그리고 다시 해가 짧아졌다. 길의 등이 하나둘 잦아들었다.', '이번에는 아무도 이름을 내놓지 않는다. 등지기가 길을 안다.'], () => { UI.banner(yearName(S.year), `${NIGHTS[k].name} · ${NIGHTS[k].bad} · ${NIGHTS[k].good}`); GAME.save(); });

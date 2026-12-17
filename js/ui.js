@@ -220,6 +220,7 @@ const UI = {
     if (W.id || W.hit) add('현상수배', W.hit ? '가람에게 돌아가자' : `${WANTED[W.id][0]} · ${ZONES[W.id].name}에 있다`);
     if (q.pages) { const g = [3, 9, 18][q.pages.lv || 0]; add('지워진 이름들', g ? pageCount() >= g ? '서연에게 가져가자' : `낱장을 읽는다 (${pageCount()}/${g}). 지도마다 한 장씩 있다` : '열여덟 이름을 모두 읽었다', !g); }
     add('작은 등', `켠 등 ${lampCount()}/72 · 큰등의 다른 쓰임에는 ${LAMP_GOAL}개가 필요하다`, lampCount() === 72);
+    if (S.rmAll) add('특별한 방', `찾은 방 ${S.rmAll}곳 · 기억한 벽화 ${Object.keys(S.mural).length}/9. 마을에 다녀오면 다른 방이 나타난다`);
     if (S.evN) add('길 위의 일', `겪은 일 ${S.evN}가지 · 돌아온 이름 ${S.souls}명. 지도의 하늘색 점에 새로운 일이 있다`);
     const tb = el('div', 'regs'); tb.append(...['', '등', '이름', '굴', '수배', '보스'].map(x => el('b', '', x))); const ok = v => v ? '<i class="y">●</i>' : '<i>○</i>';
     for (const z of LAMP_ZONES) { const r = regOf(z); if (!unlocked(r) || (z !== r && !S.bosses[r])) continue; tb.append(el('span', '', ZONES[z].name), el('em', '', `${GAME.litIn(z)}/4`), el('em', '', ok(S.pages[z])), el('em', '', ok(S.caves[z])), el('em', '', ok(W.done[z])), el('em', '', ok(S.bosses[z]))); } c.append(tb);
@@ -227,7 +228,7 @@ const UI = {
   },
   tab_book(c) { BOOK.tab(c); },
   tab_help(c) { HELP.forEach(([a, b]) => c.append(el('div', 'quest', `<b>${a}</b><span>${b}</span>`))); c.append(el('h3', '', '지금까지 배운 것')); for (const k in TIPS) if (S.tips[k]) c.append(el('div', 'quest tipl', `<b>${TIPS[k][0]}</b><span>${TIPS[k][1]}</span>`)); },
-  tab_map(c) { const v = this.drawMap(5); v.className = 'bigmap'; c.append(v, el('p', 'legend', '<i style="background:#fff"></i>나 <i style="background:#ffc05a"></i>켠 등 <i style="background:#7078c0"></i>꺼진 등 <i style="background:#c060a0"></i>막힌 길 <i style="background:#8fb0ff"></i>출구 <i style="background:#7af0d0"></i>다른 곳으로 가는 길 <i style="background:#ffe14a"></i>목표 <i style="background:#ff5a4a"></i>수배 <i style="background:#8fe8ff"></i>길 위의 일')); },
+  tab_map(c) { const v = this.drawMap(5); v.className = 'bigmap'; c.append(v, el('p', 'legend', '<i style="background:#fff"></i>나 <i style="background:#ffc05a"></i>켠 등 <i style="background:#7078c0"></i>꺼진 등 <i style="background:#c060a0"></i>막힌 길 <i style="background:#8fb0ff"></i>출구 <i style="background:#7af0d0"></i>다른 곳으로 가는 길 <i style="background:#ffe14a"></i>목표 <i style="background:#ff5a4a"></i>수배 <i style="background:#8fe8ff"></i>길 위의 일 <i style="background:#c89aff"></i>특별한 방')); },
   tab_set(c) {
     const sl = (n, k) => { const r = el('label', 'slider', `<span>${n}</span>`), i = el('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .05; i.value = SND.vol[k]; i.oninput = () => { SND.vol[k] = +i.value; SND.setVol(); this.saveOpt(); }; i.onchange = () => SND.play(k === 'mus' ? '' : k === 'amb' ? 'drip' : 'hit'); r.append(i); c.append(r); }; sl('효과음', 'sfx'); sl('음악', 'mus'); sl('주변 소리', 'amb');
     c.append(btn(`소리 (N)<em>${SND.vol.off ? '끔' : '켬'}</em>`, () => { SND.toggle(); this.again(); }));
@@ -257,6 +258,7 @@ const UI = {
     for (const n of m.npcs) if (npcOn(n) && see(n.x / 16, n.y / 16)) dot(n.x / 16, n.y / 16, npcMark(n) ? '#ffe14a' : '#8fe07a', s - 1);
     if (G.ev && !G.ev.over && !G.ev.st) dot(G.ev.x / 16, G.ev.y / 16, '#8fe8ff', s);
     if (m.cat && S.quests.cat && !S.quests.cat.found) dot(m.cat.x / 16, m.cat.y / 16, '#ff9ad0', s);
+    for (const r of G.rooms || []) if (!r.done && see(r.x / 16, r.y / 16)) dot(r.x / 16, r.y / 16, '#c89aff', s);
     const wt = G.ents.find(e => e.wanted), T = mainGoal()[2]; if (wt) dot(wt.x / 16, wt.y / 16, '#ff5a4a', s); if (T && (G.t * 2 | 0) & 1) dot(T[0] / 16, T[1] / 16, '#ffe14a', s);
     dot(G.p.x / 16, G.p.y / 16, '#ffffff', s); return c;
   },

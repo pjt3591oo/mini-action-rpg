@@ -43,7 +43,7 @@ function carve(id, D = MAPS[id]) {
   }
   // 특수 바닥(3): 물, 얼음, 달군 바닥. 길 한가운데와 중요한 자리는 비워 둔다
   const T = themeOf(id); if (T.sp) {
-    const keep = Object.entries(D.nodes).filter(([k]) => /^(start|lamp|npc|cave|page|stairs|prize)/.test(k)).map(([, n]) => n).concat((D.seals || []).map(k => D.nodes[k]));
+    const keep = Object.entries(D.nodes).filter(([k]) => /^(start|lamp|npc|cave|page|stairs|prize|sp)/.test(k)).map(([, n]) => n).concat((D.seals || []).map(k => D.nodes[k]));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (t[y * w + x] === 1 && vnoise(x / 4, y / 4, seed + 77) > T.sp.at + (D.wet || 0) && !(D.boss && nodeDist(D.nodes.boss, x, y) < 3.4) && !keep.some(n => hyp(x - n[0], y - n[1]) < 3.2)) t[y * w + x] = 3;
   }
   return { id, D, T, w, h, t, gate, breaks };
@@ -162,7 +162,7 @@ function buildMap(id) {
   // 꾸밈
   const LIT = { shroom: [26, '140,90,170', -2], crystal: [34, '90,110,200', -4], candle: [40, '230,150,80', -8], ore: [30, '210,120,60', -4], glassy: [30, '90,180,180', -4], post: [34, '120,100,170', -24] };
   if (T.deco) for (const k in D.nodes) {
-    if (['boss', 'start', 'prize', 'stairs'].includes(k)) continue; const n = D.nodes[k], cnt = Math.round(n[2] * .9);
+    if (['boss', 'start', 'prize', 'stairs'].includes(k) || k.startsWith('sp')) continue; const n = D.nodes[k], cnt = Math.round(n[2] * .9);
     for (let i = 0; i < cnt; i++) {
       const [x, y] = freeIn(n, 1); if (nodeDist(n, x, y) < -(n[3] || n[2]) * .62 || at(x, y) === 2 || used.has(key(x, y))) continue;
       const kind = pick2(T.deco, rnd), A = ART[kind], img = Array.isArray(A) ? pick2(A, rnd) : A; prop(img, x, y, { flip: rnd() > .5 }); reserve(x, y, 1);

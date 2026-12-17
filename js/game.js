@@ -4,7 +4,7 @@ const SAVE_KEY = 'deungjigi.save.v1', OPT_KEY = 'deungjigi.opt';
 const newSave = () => ({
   v: 1, sv: 2, lvl: 1, xp: 0, pend: 0, gold: 20, shard: 0, hp: 100, oil: 100, pot: 3, flask: 1,
   weapon: '#1', eq: [], bag: [{ id: '#1', kind: 'w', base: 'poker', r: 1, lv: 0, af: rollAffix('w', 1, .85) }], uid: 1, dry: 0, shop: null, perks: {}, forge: 0, flames: ['ember'], flame: 0, job: null,
-  lamps: {}, chests: {}, bosses: {}, pages: {}, quests: {}, flags: {}, seen: {}, broken: {}, land: randi(1, 2147483646), out: 0,
+  lamps: {}, chests: {}, bosses: {}, pages: {}, quests: {}, flags: {}, seen: {}, broken: {}, land: randi(1, 2147483646), out: 0, rm: {}, rmN: {}, rmAll: 0, mural: {}, gen: 2,
   tier: {}, caves: {}, saved: {}, wanted: { id: null, done: {}, hit: null }, well: 0, potLv: 0, tips: {}, fails: {}, wounds: {}, ev: {}, evBag: [], evLast: null, evN: 0, souls: 0, boon: null,
   kills: 0, deaths: 0, time: 0, at: { zone: 'hub', lamp: null },
 });
@@ -75,7 +75,7 @@ const GAME = {
       this.gate(!S.bosses[zone] && this.litIn(zone) < 3 && !m.D.open, true);
     }
     G.cam.x = x - G.W / 2; G.cam.y = y - G.H / 2; this.clampCam();
-    ZONES.deep.name = G.run && G.run.kind === 'dream' ? '꿈' : '마른 우물'; ZONES.cave.sub = ZONES.deep.sub = G.run ? m.D.floor.label : ''; SND.music(ZONES[zone].music); EVENT.place(); DELVE.enter();
+    ZONES.deep.name = G.run && G.run.kind === 'dream' ? '꿈' : '마른 우물'; ZONES.cave.sub = ZONES.deep.sub = G.run ? m.D.floor.label : ''; SND.music(ZONES[zone].music); ROOM.enter(); EVENT.place(); DELVE.enter();
   },
   // ── 무작위 던전 ──
   floor() {
@@ -394,11 +394,11 @@ function updWorld(dt) {
   G.ents = G.ents.filter(e => e.hp > 0);
   // 지도 밝히기
   const cx = p.x >> 4, cy = p.y >> 4; for (let y = -7; y <= 7; y++) for (let x = -9; x <= 9; x++) if (x * x * .6 + y * y < 49) { const X = cx + x, Y = cy + y; if (X >= 0 && Y >= 0 && X < m.w && Y < m.h) m.seen[Y * m.w + X] = 1; }
-  VIG.tick(dt); DELVE.tick(dt); GAME.callGuards(dt); EVENT.tick(dt);
+  VIG.tick(dt); DELVE.tick(dt); ROOM.tick(dt); if (G.mode !== 'play') return; GAME.callGuards(dt); EVENT.tick(dt);
   // 상호작용
   let best = null, bd = 25; const c = (x, y, o) => { const d = hyp(x - p.x, y - p.y); if (d < (o.rad || bd) && d < bd + (o.rad ? 20 : 0)) { bd = Math.min(bd, d); best = Object.assign(o, { x, y }); } };
   if (!G.vig) m.lamps.forEach(l => c(l.x, l.y, { txt: S.lamps[l.id] ? '쉬기' : '등 켜기', h: 40, f: () => S.lamps[l.id] ? UI.openLamp(l) : VIG.start(l) }));
-  EVENT.near(c); m.chests.forEach(x => { if (!S.chests[x.id]) c(x.x, x.y, { txt: '열기', h: 18, f: () => GAME.openChest(x) }); });
+  EVENT.near(c); ROOM.near(c); m.chests.forEach(x => { if (!S.chests[x.id]) c(x.x, x.y, { txt: '열기', h: 18, f: () => GAME.openChest(x) }); });
   m.notes.forEach(n => { if (!S.pages[n.id]) c(n.x, n.y, { txt: '읽기', h: 14, f: () => { S.pages[n.id] = 1; SND.play('page'); GAME.save(); UI.note(PAGES[n.id]); } }); });
   m.npcs.forEach(n => {
     if (!npcOn(n)) return; const N = NPCS[n.id];

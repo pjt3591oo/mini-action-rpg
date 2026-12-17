@@ -60,6 +60,7 @@ function render() {
   // 바닥 효과
   for (const h of G.haz) if (h.k === 'pool') { const x = h.x - ox, y = h.y - oy, r = h.r * clamp((h.age || 0) / .7, .2, 1) * clamp(h.t * 2, 0, 1); for (let j = -r; j <= r; j++) { const w = Math.sqrt(r * r - j * j); g.fillStyle = h.c === 'fire' ? (j < -r * .4 ? '#d0602e' : '#8a3020') : j < -r * .5 ? '#2a2c5c' : '#0c0d22'; g.fillRect(R(x - w), R(y + j * .75), R(w * 2), 1); } }
   for (const f of G.fx) if (f.k === 'vine') { const x = f.x - ox, y = f.y - oy, a = clamp((f.max - f.t) * 2, 0, 1); g.globalAlpha = a; for (let i = 0; i < 26; i++) { const b = i * 2.4, r = f.r * Math.sqrt((i + 1) / 26), gr = clamp(f.t * 6 - i * .1, 0, 1), hh = (5 + hash2(i, 3) * 8) * gr; g.fillStyle = i & 1 ? '#5f9a4a' : '#8fe07a'; const bx = R(x + Math.cos(b) * r), by = R(y + Math.sin(b) * r * .8); g.fillRect(bx, R(by - hh), 2, R(hh)); g.fillRect(bx - 1, R(by - hh), 1, 2); } g.globalAlpha = 1; }
+  ROOM.floor(ox, oy);
   // y 정렬 목록
   const L = [];
   for (const q of m.props) { const x = q.x - ox, y = q.y - oy; if (x > -60 && x < W + 60 && y > -10 && y < H + 100) L.push([q.y, 0, q]); }
@@ -70,7 +71,7 @@ function render() {
   if (m.gateClosed) for (const [x, y] of m.gate) L.push([y * TS + 15, 7, [x, y]]);
   for (const d of G.drops) L.push([d.y, 8, d]); if (playing && G.mode !== 'dead') L.push([p.y, 9, p]);
   for (const f of G.fx) if (f.k === 'ghost') L.push([f.y - 1, 10, f]);
-  if (G.ev && playing) L.push([G.ev.y, 13, G.ev]); L.sort((a, b) => a[0] - b[0]);
+  if (G.ev && playing) L.push([G.ev.y, 13, G.ev]); for (const r of G.rooms || []) L.push([r.y, 14, r]); L.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of L) {
     const x = (o.x ?? 0) - ox, y = (o.y ?? 0) - oy;
     if (k === 0) { const i = o.img, a = o.tree && playing && p.y < o.y && o.y - p.y < 46 && Math.abs(o.x - p.x) < 20 ? .42 : 1; spr(i, x - (i.width >> 1), y - i.height + 2, o.flip, a); }
@@ -91,6 +92,7 @@ function render() {
       else if (o.prize) { shadow(x, y, 12); spr(ART.bigchest[G.prizeOpen ? 1 : 0], x - 13, y - 22); }
     }
     else if (k === 13) EVENT.draw(ox, oy);
+    else if (k === 14) ROOM.draw(o, ox, oy);
     else if (k === 12) { shadow(x, y, 6); spr(ART.candles[o.on ? 1 : 0], x - 11, y - 23); }
   }
   lighting(m, p, ox, oy, playing);
@@ -122,7 +124,7 @@ function lighting(m, p, ox, oy, playing) {
   if (playing && G.mode !== 'dead') {
     const st = p.st, f = clamp(S.oil / (st.maxoil * .6), 0, 1), [hx, hy] = handPos(p), r = (G.snuff > 0 ? .5 : 1) * st.light * (S.oil <= 0 ? 24 : 52 + 48 * f) * fog * fl(0); li(hx, hy, r, '215,176,118'); li(hx, hy, r * .45, '50,34,16');
   }
-  EVENT.light(li); for (const l of m.candles) li(l.x, l.y - 18, (l.on ? 96 : 22) * fl(l.x), l.on ? '255,205,130' : '70,70,110');
+  EVENT.light(li); ROOM.light(li); for (const l of m.candles) li(l.x, l.y - 18, (l.on ? 96 : 22) * fl(l.x), l.on ? '255,205,130' : '70,70,110');
   for (const w of m.ways) { if (w.show && !w.show()) continue; const on = w.down ? (!m.D.boss || G.bossEnt && G.bossEnt.hp <= 0) && !DELVE.shut() : !w.well; if (on) li(w.x, w.y - 12, 46, w.cave ? '90,100,170' : w.prize ? '240,190,90' : '150,150,230'); }
   if (G.boss) li(G.boss.x, G.boss.y - 16, G.snuff > 0 ? 30 : 70, '150,90,120');
   for (const s of G.shots) li(s.x, s.y, s.me ? 46 : 18, s.me ? '255,170,80' : '150,130,120');
@@ -135,7 +137,7 @@ function lighting(m, p, ox, oy, playing) {
 function glow(m, p, ox, oy, playing) {
   const add = (x, y, r, c, a) => { x -= ox; y -= oy; if (!onScr(x, y, r)) return; const s = lightSprite(r, c); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(s, R(x) - (s.width >> 1), R(y) - (s.width >> 1)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
   for (const l of m.lights) if (l.flame) { const y = l.fy === 0 ? l.y - 4 : l.y - 1; flame(l.x - ox, y - oy, 3, undefined, undefined, undefined, l.x); add(l.x, l.y - 3, 20, '255,170,90', .3); }
-  VIG.draw(ox, oy, add);
+  VIG.draw(ox, oy, add); ROOM.glow(ox, oy, add);
   for (const l of m.lamps) if (S.lamps[l.id]) { flame(l.x - ox, l.y - 22 - oy, 5, undefined, undefined, undefined, l.x); add(l.x, l.y - 25, 36, '255,190,100', .38); } else if ((G.t + l.x) % 2 < 1 && onScr(l.x - ox, l.y - oy)) { g.fillStyle = '#8a90d0'; g.fillRect(R(l.x - ox), R(l.y - 25 - oy), 1, 1); }
   for (const l of m.candles) if (l.on) { flame(l.x - ox, l.y - 17 - oy, 4, undefined, undefined, undefined, l.x); add(l.x, l.y - 19, 30, '255,190,100', .38); } else if ((G.t + l.x) % 1.6 < .8) { g.fillStyle = '#b8c0ff'; g.fillRect(R(l.x - ox), R(l.y - 22 - oy), 2, 2); }
   for (const w of m.ways) { if (w.show && !w.show()) continue; const pz = w.prize && G.prizeOpen, up = w.down && G.run && G.run.kind === 'deep' && G.run.n >= 30 && G.bossEnt && G.bossEnt.hp <= 0; if (pz || up || w.back || w.leave) { const x = R(w.x - ox), y = R(w.y - oy); if (pz || up) for (let j = 0; j < 90; j++) { g.globalAlpha = (1 - j / 90) * .4; g.fillStyle = '#ffe9a0'; const q = 8 + Math.sin(G.t * 3 + j * .2) * 2; g.fillRect(x - q, y - j, q * 2, 1); } g.globalAlpha = 1; add(w.x, w.y - 14, 34, pz || up ? '255,220,140' : '140,160,255', .3); } else if (w.deep || w.down || w.cave) add(w.x, w.y, 30, '140,160,255', .14 + .06 * Math.sin(G.t * 2)); }

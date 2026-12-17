@@ -22,7 +22,7 @@ const LAND = {
       D.leaf = leaf; D.side = !ex ? null : ex.w > ex.h ? 'south' : ex.x < 10 ? 'west' : 'east';
     }
   },
-  roll() { S.land = randi(1, 2147483646); S.out = 0; S.seen = S.seen.hub ? { hub: S.seen.hub } : {}; },
+  roll() { S.land = randi(1, 2147483646); S.out = 0; S.rm = {}; S.seen = S.seen.hub ? { hub: S.seen.hub } : {}; },
   seedOf(z) { return ((Math.imul(S.land | 0, 1103515245) ^ Math.imul(LAMP_ZONES.indexOf(z) + 1, 805459861)) >>> 1) % 1e9 + 1; },
   // 들어갈 땅의 지도를 준비한다. 위층과 아래층은 서로의 자리를 알아야 하므로 함께 만든다
   ready(zone) { if (!LAMP_ZONES.includes(zone)) return; const r = regOf(zone); for (const z of [r, r + '2']) { const s = this.seedOf(z); if (MAPS[z].land !== s) MAPS[z] = this.make(z, s); } },
@@ -33,6 +33,8 @@ const LAND = {
   attempt(z, seed) {
     const B = this.base[z], rnd = mulberry(seed), ri = (a, b) => a + Math.floor(rnd() * (b - a + 1)), lib = B.style === 'library';
     const D = { w: B.w + ri(-4, 6), h: B.h + ri(-4, 6), seed, pcg: 1, style: B.style, theme: B.theme, boss: B.boss, lamps: B.lamps, chests: B.chests, big: B.big, exits: [], nodes: {}, links: [], lobes: [], clumps: [] };
+    // 특별한 방 (rooms.js)
+    const sp = D.sp = ROOM.roll(mulberry(seed + 4001)); D.leaf = B.leaf.concat(sp.map((_, i) => 'sp' + i));
     const side = B.side || ['west', 'east', 'south', 'north'][ri(0, 3)], V = lib ? this.rooms(B, D, side, rnd, ri) : this.scatter(z, B, D, side, rnd, ri); if (!V) return null;
     this.roles(B, D, V, rnd); const n = D.nodes.start;
     if (B.side) D.exits = [side === 'south' ? { x: n[0] - (lib ? 3 : 4), y: D.h - (lib ? 5 : 4), w: lib ? 7 : 9, h: lib ? 2 : 3, to: 'hub', at: [23, 6] } : side === 'west' ? { x: 1, y: n[1] - 4, w: 3, h: 9, to: 'hub', at: [39, 18] } : { x: D.w - 4, y: n[1] - 4, w: lib ? 2 : 3, h: 9, to: 'hub', at: [7, 18] }];
@@ -46,7 +48,7 @@ const LAND = {
 
   // ── 들판, 동굴, 허공: 서로 겹치지 않게 방을 흩뿌린다 ──
   scatter(z, B, D, side, rnd, ri) {
-    const { w, h } = D, ks = this.KIND[regOf(z)], kind = D.kind = ks[rnd() < .65 ? 0 : 1], f = this.SHAPE[kind], s = rnd(), V = [], R = k => B.nodes[k][2];
+    const { w, h } = D, ks = this.KIND[regOf(z)], kind = D.kind = ks[rnd() < .65 ? 0 : 1], f = this.SHAPE[kind], s = rnd(), V = [], R = k => k.startsWith('sp') ? 5.4 : B.nodes[k][2];
     const gap = (x, y, r) => { let g = 99; for (const n of V) g = Math.min(g, hyp(x - n.x, y - n.y) - r - n.r - (n.t === 'boss' ? 2.4 : 0)); return g; };
     const put = (t, r, min, score, m = 3) => {
       for (let q = 0; q < 5; q++, r = Math.max(3, r * .93)) { let best = null, bs = -1e9; for (let i = 0; i < 70; i++) { const x = ri(Math.ceil(r + m), Math.floor(w - 1 - r - m)), y = ri(Math.ceil(r + m), Math.floor(h - 1 - r - m)), g = gap(x, y, r); if (g < min) continue; const v = score(x, y, g); if (v > bs) { bs = v; best = [x, y]; } } if (best) { V.push({ t, x: best[0], y: best[1], r }); return true; } } return false;
@@ -55,7 +57,7 @@ const LAND = {
     if (!put('boss', R('boss'), 20, (x, y) => Math.min(hyp(x - d[0], y - d[1]), hyp(w, h) * .62) + rnd() * 14, 4)) return null;
     const rs = B.big.concat('lamp1', 'lamp2', 'lamp3').map(R).sort((a, b) => b - a);
     for (const r of rs) if (!put('mid', r, 2.4, (x, y, g) => f(x / w, y / h, s) + Math.min(g, 7) * .55 + rnd() * 5)) return null;
-    for (const k of B.leaf) if (!put(k, R(k), 2.2, (x, y, g) => -Math.abs(g - 4) + rnd() * 6)) return null;
+    for (const k of D.leaf) if (!put(k, R(k), 2.2, (x, y, g) => -Math.abs(g - 4) + rnd() * 6)) return null;
     // 곧은 길이 다른 방을 지나가지 않는 짝만 잇는다
     const E = []; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
       const a = V[i], b = V[j], L = hyp(b.x - a.x, b.y - a.y); let ok = true;
@@ -67,7 +69,7 @@ const LAND = {
 
   // ── 실내: 네모를 거듭 잘라 방을 나눈다 (BSP) ──
   rooms(B, D, side, rnd, ri) {
-    const { w, h } = D, bn = B.nodes.boss, bw = bn[2] * 2 + 9, bh = bn[3] * 2 + 8, want = Object.keys(B.nodes).length, far = side === 'west' ? 1 : side === 'east' ? 0 : ri(0, 1);
+    const { w, h } = D, bn = B.nodes.boss, bw = bn[2] * 2 + 9, bh = bn[3] * 2 + 8, want = Object.keys(B.nodes).length + D.sp.length, far = side === 'west' ? 1 : side === 'east' ? 0 : ri(0, 1);
     // 주인의 방을 문에서 먼 쪽에 먼저 떼어 둔다
     const X0 = 2, Y0 = 2, X1 = w - 2, Y1 = h - 2, bx = far ? X1 - bw : X0, by = side === 'south' ? Y0 + ri(0, 3) : side === 'north' ? Y1 - bh - ri(0, 3) : ri(Y0, Y1 - bh);
     const C = [], add = (x0, y0, x1, y1) => { if (x1 - x0 < 8 || y1 - y0 < 8) return; C.push([x0, y0, x1, y1]); }; add(far ? X0 : X0 + bw, Y0, far ? X1 - bw : X1, Y1); add(bx, Y0, bx + bw, by); add(bx, by + bh, bx + bw, Y1);
@@ -84,7 +86,7 @@ const LAND = {
     // 외딴 방으로 쓸 곳: 작고, 빼도 나머지가 이어지는 방
     const mids = () => V.map((v, i) => i).filter(i => /mid|start/.test(V[i].t)), joined = L => { const on = new Set(L), q = [L[0]], s = new Set(q); while (q.length) { const a = q.pop(); for (const [i, j] of E) { const b = i === a ? j : j === a ? i : -1; if (b >= 0 && on.has(b) && !s.has(b)) { s.add(b); q.push(b); } } } return s.size === L.length; };
     if (!joined(mids())) return null;
-    for (const k of B.leaf) { const c = mids().filter(i => V[i].t === 'mid').sort((a, b) => V[a].r * V[a].ry - V[b].r * V[b].ry), i = c.find(i => joined(mids().filter(j => j !== i)) && E.some(([a, b]) => (a === i || b === i) && /mid/.test(V[a === i ? b : a].t))); if (i === undefined) return null; V[i].t = k; V[i].r = Math.min(V[i].r, 4); V[i].ry = Math.min(V[i].ry, 3); }
+    for (const k of D.leaf.slice().reverse()) { const big = k.startsWith('sp'), c = mids().filter(i => V[i].t === 'mid').sort((a, b) => V[a].r * V[a].ry - V[b].r * V[b].ry); if (big) c.reverse(); const i = c.find(i => joined(mids().filter(j => j !== i)) && E.some(([a, b]) => (a === i || b === i) && /mid/.test(V[a === i ? b : a].t))); if (i === undefined) return null; V[i].t = k; V[i].r = Math.min(V[i].r, big ? 7 : 4); V[i].ry = Math.min(V[i].ry, big ? 5 : 3); if (big && (V[i].r < 4 || V[i].ry < 3)) return null; }
     return this.graph(V, E, rnd, 3 + ri(0, 2), 99);
   },
 
@@ -107,13 +109,13 @@ const LAND = {
     const mids = V.filter(v => v.t === 'mid'), st = V.find(v => v.t === 'start'), C = [], dd = (a, b) => hyp(a.x - b.x, a.y - b.y);
     for (let a = 0; a < mids.length; a++) for (let b = a + 1; b < mids.length; b++) for (let c = b + 1; c < mids.length; c++) { const T = [mids[a], mids[b], mids[c]]; C.push([Math.min(dd(T[0], T[1]), dd(T[0], T[2]), dd(T[1], T[2]), dd(T[0], st) * 1.4, dd(T[1], st) * 1.4, dd(T[2], st) * 1.4) + rnd() * 9, T]); }
     const by = (a, b) => a.hop - b.hop || dd(a, st) - dd(b, st); C.sort((a, b) => b[0] - a[0])[0][1].sort(by).forEach((v, i) => v.t = 'lamp' + (i + 1)); mids.filter(v => v.t === 'mid').sort(by).forEach((v, i) => v.t = B.big[i]);
-    for (const k of Object.keys(B.nodes)) { const v = V.find(v => v.t === k); D.nodes[k] = v.ry ? [v.x, v.y, v.r, v.ry] : [v.x, v.y, v.r]; }
+    for (const k of Object.keys(B.nodes).concat(D.leaf.filter(k => k.startsWith('sp')))) { const v = V.find(v => v.t === k); D.nodes[k] = v.ry ? [v.x, v.y, v.r, v.ry] : [v.x, v.y, v.r]; }
     const lib = D.style === 'library'; D.links = L.map(([i, j, sec]) => { const p = rnd() < .5 && !sec ? [V[j].t, V[i].t] : [V[i].t, V[j].t]; return sec ? [...p, 1, 'secret'] : [...p, lib ? 1 : 1.2 + rnd() * .5]; });
   },
   // 둥근 방의 둘레를 무너뜨리고, 넓은 방에는 덤불이나 바위 무더기를 둔다
   texture(D, rnd) {
     for (const k in D.nodes) {
-      const [x, y, r] = D.nodes[k]; if (['boss', 'lamp4', 'start', 'stairs', 'prize'].includes(k)) continue; const n = Math.floor(rnd() * 3) + (r > 5 ? 1 : 0);
+      const [x, y, r] = D.nodes[k]; if (['boss', 'lamp4', 'start', 'stairs', 'prize'].includes(k) || k.startsWith('sp')) continue; const n = Math.floor(rnd() * 3) + (r > 5 ? 1 : 0);
       for (let i = 0; i < n; i++) { const a = rnd() * TAU, q = r * (.28 + rnd() * .22); D.lobes.push([x + Math.cos(a) * r * .95, y + Math.sin(a) * r * .95, q]); }
       if (D.big.includes(k) && r > 5.3 && rnd() < .6) { const a = rnd() * TAU, m = rnd() < .4 ? 2 : 1; for (let i = 0; i < m; i++) D.clumps.push([x + Math.cos(a + i * Math.PI) * r * .56, y + Math.sin(a + i * Math.PI) * r * .56, .9 + rnd() * .6]); }
     }

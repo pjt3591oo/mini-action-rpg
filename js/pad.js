@@ -49,7 +49,7 @@ function checkSave(d) {
   if (!s.bag.some(i => i.kind === 'w')) return null; if (!s.bag.some(i => i.id === s.weapon && i.kind === 'w')) s.weapon = s.bag.find(i => i.kind === 'w').id;
   s.eq = s.eq.filter(id => s.bag.some(i => i.id === id && i.kind === 'c')).slice(0, 2); s.flames = s.flames.filter(f => FLAMES[f]); if (!s.flames.length) s.flames = ['ember']; if (!s.flames[s.flame]) s.flame = 0;
   if (!s.at || !MAPS[s.at.zone] || s.at.zone === 'cave' || s.at.zone === 'deep') s.at = { zone: 'hub', lamp: null }; if (s.boon && !BOONS[s.boon.k]) s.boon = null; if (s.year && !NIGHTS[s.night]) s.night = 'thick'; if (s.shop && !Array.isArray(s.shop.list)) s.shop = null;
-  if (!Number.isFinite(d.land)) s.seen = {}; if (!Number.isFinite(s.land)) s.land = randi(1, 2147483646); if (s.job && !JOBS[s.job]) s.job = null; if (!s.book || typeof s.book !== 'object') s.book = {}; return s;
+  if (d.gen !== 2) { s.seen = {}; s.rm = {}; s.gen = 2; } for (const k of ['rm', 'rmN', 'mural']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; if (!Number.isFinite(s.land)) s.land = randi(1, 2147483646); if (s.job && !JOBS[s.job]) s.job = null; if (!s.book || typeof s.book !== 'object') s.book = {}; return s;
 }
 const SAFE = {
   read(k) { try { return checkSave(JSON.parse(localStorage.getItem(k))); } catch (e) { return null; } },

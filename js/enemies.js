@@ -199,7 +199,7 @@ function updEnemies(dt) {
     if (e.prop || e.hp <= 0) continue; const D = e.def; e.anim += dt; e.ph += dt; if (e.flash > 0) e.flash -= dt;
     const dx = p.x - e.x, dy = p.y - e.y, d = hyp(dx, dy), a = Math.atan2(dy, dx);
     if (D.boss) { if (!e.on) continue; }
-    else if (!e.awake) { if (d < (G.safe ? 34 : 122)) { e.awake = true; e.t = Math.max(e.t, .35); } else continue; }
+    else if (!e.awake) { if (d < (G.safe ? 34 : e.den ? 48 : 122)) { e.awake = true; e.t = Math.max(e.t, .35); } else continue; }
     else if (d > 290 && !G.boss) { e.awake = false; e.x = e.hx; e.y = e.hy; e.hp = e.max; st(e, 'idle', .5); e.hot = 0; continue; }
     if (e.burn > 0) { e.burn -= dt; if ((e.burnT -= dt) <= 0) { e.burnT = .5; hitEnemy(e, .22, 0, { skill: 1, dot: 1 }); if (e.hp <= 0) continue; } }
     mv(e, e.kx * dt, e.ky * dt); e.kx *= Math.exp(-8 * dt); e.ky *= Math.exp(-8 * dt);
